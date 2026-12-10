@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from uuid import UUID
 
@@ -11,15 +11,38 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    TypeDecorator,
     Uuid,
     text,
 )
+from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.modules.auth.domain import UserRole
 from app.modules.bookings.domain import BookingStatus
 from app.modules.events.domain import EventCategory
+
+
+class UTCDateTime(TypeDecorator[datetime]):
+    """Timezone-aware UTC DateTime compatible with both PostgreSQL and SQLite."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
 
 class UserModel(Base):
@@ -37,7 +60,7 @@ class UserModel(Base):
         nullable=False,
         default=UserRole.USER,
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
 class EventModel(Base):
@@ -77,12 +100,12 @@ class EventModel(Base):
         Enum(EventCategory, name="event_category", native_enum=True),
         nullable=False,
     )
-    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     total_seats: Mapped[int] = mapped_column(Integer, nullable=False)
     seats_available: Mapped[int] = mapped_column(Integer, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 
 
 class BookingModel(Base):
@@ -114,7 +137,7 @@ class BookingModel(Base):
         nullable=False,
         default=BookingStatus.CONFIRMED,
     )
-    booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    booked_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     event: Mapped[EventModel] = relationship()

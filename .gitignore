@@ -23,6 +23,8 @@ frontend/test-results/
 .env
 .env.local
 .env.*.local
+*.db
+*.sqlite3
 
 # OS / IDE
 .DS_Store
