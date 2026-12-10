@@ -92,13 +92,13 @@ npm run build
 | `POST` | `/api/auth/register` | Public | Register user (`USER` role) |
 | `POST` | `/api/auth/login` | Public | Obtain JWT access token |
 | `GET` | `/api/auth/me` | User | Current authenticated user identity |
-| `GET` | `/api/events` | User | List upcoming events *(Phase 2)* |
-| `GET` | `/api/events/search` | User | Search & filter events *(Phase 2)* |
-| `GET` | `/api/events/{id}` | User | Event details *(Phase 2)* |
-| `POST` | `/api/events` | Admin | Create event *(Phase 2)* |
-| `PUT` | `/api/events/{id}` | Admin | Update event *(Phase 2)* |
-| `DELETE` | `/api/events/{id}` | Admin | Delete event *(Phase 2)* |
-| `POST` | `/api/events/{id}/add-seats` | Admin | Increase seat capacity *(Phase 2)* |
+| `GET` | `/api/events` | User | List upcoming events |
+| `GET` | `/api/events/search` | User | Search & filter events |
+| `GET` | `/api/events/{id}` | User | Event details |
+| `POST` | `/api/events` | Admin | Create event |
+| `PUT` | `/api/events/{id}` | Admin | Update event |
+| `DELETE` | `/api/events/{id}` | Admin | Delete event |
+| `POST` | `/api/events/{id}/add-seats` | Admin | Increase seat capacity |
 | `POST` | `/api/events/{id}/book` | User | Book tickets *(Phase 3)* |
 | `GET` | `/api/bookings/me` | User | List caller's bookings *(Phase 3)* |
 | `POST` | `/api/bookings/{id}/cancel` | User (owner) | Cancel booking & return seats *(Phase 3)* |
