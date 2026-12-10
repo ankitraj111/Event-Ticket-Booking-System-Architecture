@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Lint, Type-check, Test, Audit)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: booking
+          POSTGRES_PASSWORD: booking_test_password
+          POSTGRES_DB: booking_test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U booking -d booking_test_db"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --python 3.12
+
+      - name: Lint and format check
+        working-directory: backend
+        run: |
+          uv run ruff check app tests
+          uv run ruff format --check app tests
+
+      - name: Type-check with mypy
+        working-directory: backend
+        run: uv run mypy app
+
+      - name: Run pytest with coverage
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://booking:booking_test_password@localhost:5432/booking_test_db
+          TEST_DATABASE_URL: postgresql+psycopg://booking:booking_test_password@localhost:5432/booking_test_db
+          JWT_SECRET: ci-test-secret-key-minimum-32-bytes-long
+        run: uv run pytest --cov=app --cov-report=xml --cov-report=term-missing
+
+      - name: Upload backend coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+
+      - name: Dependency vulnerability audit
+        working-directory: backend
+        run: uv run pip-audit
+
+  frontend:
+    name: Frontend (Lint, Type-check, Test, Build, Audit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Type-check
+        working-directory: frontend
+        run: npm run typecheck
+
+      - name: Run unit/component tests
+        working-directory: frontend
+        run: npm test
+
+      - name: Build production bundle
+        working-directory: frontend
+        run: npm run build
+
+      - name: Dependency audit
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
