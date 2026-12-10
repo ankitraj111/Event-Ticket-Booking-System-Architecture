@@ -89,8 +89,9 @@ npm run build
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | `GET` | `/health` | Public | Liveness health check |
-| `POST` | `/api/auth/register` | Public | Register user (`USER` role) *(Phase 1)* |
-| `POST` | `/api/auth/login` | Public | Obtain JWT access token *(Phase 1)* |
+| `POST` | `/api/auth/register` | Public | Register user (`USER` role) |
+| `POST` | `/api/auth/login` | Public | Obtain JWT access token |
+| `GET` | `/api/auth/me` | User | Current authenticated user identity |
 | `GET` | `/api/events` | User | List upcoming events *(Phase 2)* |
 | `GET` | `/api/events/search` | User | Search & filter events *(Phase 2)* |
 | `GET` | `/api/events/{id}` | User | Event details *(Phase 2)* |
