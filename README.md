@@ -99,9 +99,9 @@ npm run build
 | `PUT` | `/api/events/{id}` | Admin | Update event |
 | `DELETE` | `/api/events/{id}` | Admin | Delete event |
 | `POST` | `/api/events/{id}/add-seats` | Admin | Increase seat capacity |
-| `POST` | `/api/events/{id}/book` | User | Book tickets *(Phase 3)* |
-| `GET` | `/api/bookings/me` | User | List caller's bookings *(Phase 3)* |
-| `POST` | `/api/bookings/{id}/cancel` | User (owner) | Cancel booking & return seats *(Phase 3)* |
+| `POST` | `/api/events/{id}/book` | User | Book tickets |
+| `GET` | `/api/bookings/me` | User | List caller's bookings |
+| `POST` | `/api/bookings/{id}/cancel` | User (owner) | Cancel booking & return seats |
 
 ---
 
