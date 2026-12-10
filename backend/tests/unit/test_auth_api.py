@@ -5,7 +5,12 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.security import Argon2PasswordHasher, JwtTokenProvider
 from app.main import create_app
-from app.modules.auth.dependencies import get_auth_service, get_current_user, require_admin
+from app.modules.auth.dependencies import (
+    get_auth_service,
+    get_current_user,
+    get_token_provider,
+    require_admin,
+)
 from app.modules.auth.domain import (
     AuthenticatedUser,
     EmailAlreadyExistsError,
@@ -64,6 +69,7 @@ def _make_test_client() -> tuple[TestClient, InMemoryUserRepo, JwtTokenProvider,
 
     app = create_app(settings)
     app.dependency_overrides[get_auth_service] = lambda: service
+    app.dependency_overrides[get_token_provider] = lambda: tokens
 
     @app.get("/_test/admin-only")
     def _admin_only(
