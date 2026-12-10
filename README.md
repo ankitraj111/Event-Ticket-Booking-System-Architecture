@@ -172,11 +172,13 @@ UI pages implemented and verified via Vitest + RTL + MSW and ready for browser c
 
 ## Test Report
 
-Latest local verification run (without local PostgreSQL daemon):
+Latest verified runs (commit `ba52d12`):
+
+- **GitHub Actions CI (PostgreSQL 16 + Full Suite)**: [Run #48607261409](https://github.com/ankitraj111/Event-Ticket-Booking-System-Architecture/actions/runs/48607261409) — **PASSED** (`Backend (Lint, Type-check, Test, Audit)` and `Frontend (Lint, Type-check, Test, Build, Audit)` both `success`).
 
 ### Backend (`cd backend && uv run pytest --cov=app --cov-report=term-missing`)
 - **Unit tests**: **39 passed** (`0` failures)
-- **PostgreSQL integration & concurrency tests**: **7 tests** ([test_auth_integration.py](backend/tests/integration/test_auth_integration.py), [test_events_integration.py](backend/tests/integration/test_events_integration.py), [test_bookings_integration.py](backend/tests/integration/test_bookings_integration.py), [test_booking_concurrency.py](backend/tests/concurrency/test_booking_concurrency.py)) — automatically executed against `postgres:16-alpine` in GitHub Actions CI (`CI=true`), skipped locally when PostgreSQL is unavailable.
+- **PostgreSQL integration & concurrency tests**: **7 tests** ([test_auth_integration.py](backend/tests/integration/test_auth_integration.py), [test_events_integration.py](backend/tests/integration/test_events_integration.py), [test_bookings_integration.py](backend/tests/integration/test_bookings_integration.py), [test_booking_concurrency.py](backend/tests/concurrency/test_booking_concurrency.py)) — **passed in GitHub Actions CI** against `postgres:16-alpine` (`CI=true`), skipped locally when PostgreSQL is unavailable.
 - **Coverage on core domain/application/API layers**:
   - `app/modules/auth/domain.py`, `service.py`, `router.py`, `ports.py`: **100%**
   - `app/modules/events/domain.py`, `ports.py`, `router.py`: **100%**; `service.py`, `filters.py`: **98%**
