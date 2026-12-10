@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir uv
 COPY pyproject.toml ./
 RUN uv sync --no-dev --no-install-project
 
+COPY alembic.ini ./
 COPY app ./app
 
 RUN useradd --create-home appuser && chown -R appuser:appuser /app
