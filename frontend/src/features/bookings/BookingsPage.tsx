@@ -8,7 +8,7 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
 import { Modal } from "../../components/ui/Modal";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { useToast } from "../../components/ui/Toast";
+import { useToast } from "../../components/ui/useToast";
 import { ApiError } from "../../lib/api/client";
 import type { BookingItem } from "../../lib/api/types";
 import { formatEventDate, isFutureDate } from "../../lib/date";

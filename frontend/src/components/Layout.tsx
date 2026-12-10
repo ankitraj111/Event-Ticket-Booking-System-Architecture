@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { CalendarDays, LogOut, Moon, Sun, Ticket, ShieldCheck, Menu, X } from "lucide-react";
-import { useAuth } from "../features/auth/AuthContext";
+import { useAuth } from "../features/auth/useAuth";
 import { Button } from "./ui/Button";
 import { Badge } from "./ui/Badge";
 

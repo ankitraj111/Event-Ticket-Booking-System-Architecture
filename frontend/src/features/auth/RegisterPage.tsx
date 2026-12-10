@@ -7,7 +7,7 @@ import { Ticket } from "lucide-react";
 import { ApiError } from "../../lib/api/client";
 import { Button } from "../../components/ui/Button";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
-import { useToast } from "../../components/ui/Toast";
+import { useToast } from "../../components/ui/useToast";
 import { registerUser } from "./api";
 
 const registerSchema = z.object({

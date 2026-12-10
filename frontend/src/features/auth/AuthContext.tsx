@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -10,6 +8,7 @@ import {
 } from "react";
 import { configureApiAuth } from "../../lib/api/client";
 import type { LoginResponse, User } from "../../lib/api/types";
+import { AuthContext, type AuthContextValue } from "./useAuth";
 
 const SESSION_STORAGE_KEY = "etbs_auth_session";
 
@@ -17,17 +16,6 @@ interface AuthSession {
   token: string;
   user: User;
 }
-
-interface AuthContextValue {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isAdmin: boolean;
-  setSession: (loginResponse: LoginResponse) => void;
-  logout: () => void;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
 
 function loadPersistedSession(): AuthSession | null {
   try {
@@ -95,12 +83,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return ctx;
 }

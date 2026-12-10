@@ -6,7 +6,7 @@ import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
 import { Skeleton } from "../../components/ui/Skeleton";
-import { useToast } from "../../components/ui/Toast";
+import { useToast } from "../../components/ui/useToast";
 import { ApiError } from "../../lib/api/client";
 import { formatEventDate } from "../../lib/date";
 import { formatCurrency, multiplyMoney } from "../../lib/money";

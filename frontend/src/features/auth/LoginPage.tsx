@@ -7,9 +7,9 @@ import { Ticket } from "lucide-react";
 import { ApiError } from "../../lib/api/client";
 import { Button } from "../../components/ui/Button";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
-import { useToast } from "../../components/ui/Toast";
+import { useToast } from "../../components/ui/useToast";
 import { loginUser } from "./api";
-import { useAuth } from "./AuthContext";
+import { useAuth } from "./useAuth";
 
 const loginSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
