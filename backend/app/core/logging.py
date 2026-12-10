@@ -10,6 +10,8 @@ from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
 
+from app.core.metrics import MetricsRegistry
+
 request_id_ctx: ContextVar[str] = ContextVar("request_id", default="")
 
 
@@ -41,11 +43,12 @@ def configure_logging(level: str = "INFO") -> None:
 
 
 class RequestLoggingMiddleware(BaseHTTPMiddleware):
-    """Attach X-Request-ID and emit structured request completion logs."""
+    """Attach X-Request-ID, record Prometheus metrics, and emit structured JSON logs."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, metrics: MetricsRegistry | None = None) -> None:
         super().__init__(app)
         self._logger = logging.getLogger("app.http")
+        self._metrics = metrics
 
     async def dispatch(
         self,
@@ -55,14 +58,25 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
         req_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
         token = request_id_ctx.set(req_id)
         start = time.perf_counter()
+        status_code = 500
         try:
             response = await call_next(request)
+            status_code = response.status_code
         finally:
-            duration_ms = round((time.perf_counter() - start) * 1000, 2)
+            elapsed_seconds = time.perf_counter() - start
+            duration_ms = round(elapsed_seconds * 1000, 2)
+            if self._metrics is not None:
+                self._metrics.record(
+                    method=request.method,
+                    path=request.url.path,
+                    status_code=status_code,
+                    duration_seconds=elapsed_seconds,
+                )
             self._logger.info(
-                "%s %s completed in %.2fms",
+                "%s %s completed status=%d in %.2fms",
                 request.method,
                 request.url.path,
+                status_code,
                 duration_ms,
             )
             request_id_ctx.reset(token)
