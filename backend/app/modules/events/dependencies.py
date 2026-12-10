@@ -4,14 +4,17 @@ from sqlalchemy.orm import Session
 from app.core.clock import Clock
 from app.db.session import get_db
 from app.modules.auth.dependencies import get_clock
+from app.modules.bookings.repository import SqlAlchemyEventBookingChecker
 from app.modules.events.ports import EventBookingChecker
-from app.modules.events.repository import NoOpEventBookingChecker, SqlAlchemyEventRepository
+from app.modules.events.repository import SqlAlchemyEventRepository
 from app.modules.events.service import EventService
 
 
-def get_event_booking_checker() -> EventBookingChecker:
+def get_event_booking_checker(
+    db: Session = Depends(get_db),  # noqa: B008
+) -> EventBookingChecker:
     """Provide the booking checker port for safe event deletion."""
-    return NoOpEventBookingChecker()
+    return SqlAlchemyEventBookingChecker(db)
 
 
 def get_event_service(
