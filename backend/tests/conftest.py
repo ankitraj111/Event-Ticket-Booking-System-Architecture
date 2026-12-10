@@ -54,7 +54,7 @@ def db_session(pg_engine: Engine) -> Generator[Session, None, None]:
         expire_on_commit=False,
     )
     with session_factory() as session:
-        session.execute(text("TRUNCATE TABLE users RESTART IDENTITY CASCADE"))
+        session.execute(text("TRUNCATE TABLE events, users RESTART IDENTITY CASCADE"))
         session.commit()
         yield session
 
