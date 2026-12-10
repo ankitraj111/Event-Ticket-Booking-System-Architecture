@@ -5,6 +5,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.modules.auth.router import router as auth_router
+from app.modules.bookings.router import router as bookings_router
 from app.modules.events.router import router as events_router
 
 
@@ -31,6 +32,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(application)
     application.include_router(auth_router)
     application.include_router(events_router)
+    application.include_router(bookings_router)
 
     @application.get("/health", tags=["system"])
     def health() -> dict[str, str]:
