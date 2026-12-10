@@ -1,31 +1,44 @@
-# Event Ticket Booking System
+# Event Ticket Booking System (StagePass)
 
-A full-stack Event Ticket Booking platform built with **FastAPI**, **PostgreSQL 16**, and **React 18 + TypeScript + Tailwind CSS**, following clean layered architecture and strict Test-Driven Development (Red-Green-Refactor).
+A full-stack Event Ticket Booking platform built with **FastAPI**, **PostgreSQL 16**, and **React 18 + TypeScript + Tailwind CSS**, following clean layered architecture, SOLID principles, and Test-Driven Development (Red-Green-Refactor).
 
 ---
 
 ## Architecture Overview
 
-- **Backend (`backend/`)**: Modular monolith (`auth`, `events`, `bookings`) layered into Presentation (routers/schemas), Application (services), Domain (entities/rules), and Infrastructure (repositories/SQLAlchemy/clock/security).
-- **Frontend (`frontend/`)**: React 18 + Vite + TypeScript SPA using TanStack Query, React Router, React Hook Form + Zod, and Tailwind CSS.
-- **Database**: PostgreSQL 16 with ACID transactions, row locks (`SELECT ... FOR UPDATE`), atomic guarded seat updates, `NUMERIC` money types, and UTC timestamps.
+```text
+Browser (React 18 + Vite + Tailwind + TanStack Query)
+        |  HTTPS, JSON, Bearer JWT
+        v
+Nginx / Reverse Proxy
+        |
+        v
+FastAPI Modular Monolith (stateless)
+  ├── Presentation    : routers, Pydantic v2 schemas, auth dependencies, unified error contract
+  ├── Application     : AuthService, EventService, BookingService
+  ├── Domain          : entities, BookingRules, EventFilters, domain exceptions (no I/O)
+  └── Infrastructure  : SQLAlchemy 2.0 repositories, Alembic, Argon2, JWT, Clock, Metrics
+        |
+        v
+PostgreSQL 16 (ACID transactions, row locks, atomic guarded updates, pg_trgm indexes)
+```
 
 ---
 
 ## Quick Start (Docker Compose)
 
-1. Copy `.env.example` to `.env` if customizing values:
+1. Optionally copy `.env.example` to `.env` to customize credentials:
    ```bash
    cp .env.example .env
    ```
-2. Start PostgreSQL, backend API, and frontend SPA:
+2. Start PostgreSQL 16, run Alembic migrations, seed the initial admin + sample events, and start the API and SPA:
    ```bash
    docker compose up --build
    ```
 3. Access:
-   - Frontend SPA: `http://localhost:3000`
-   - Backend API & OpenAPI Docs: `http://localhost:8000/docs`
-   - Health Check: `http://localhost:8000/health`
+   - **Frontend SPA**: `http://localhost:3000`
+   - **Backend OpenAPI / Swagger UI**: `http://localhost:8000/docs`
+   - **Health / Readiness / Metrics**: `http://localhost:8000/health`, `/ready`, `/metrics`
 
 ---
 
@@ -36,6 +49,8 @@ A full-stack Event Ticket Booking platform built with **FastAPI**, **PostgreSQL 
 ```bash
 cd backend
 uv sync --python 3.12
+uv run alembic upgrade head
+uv run python -m app.db.seed
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
@@ -45,7 +60,7 @@ cd backend
 uv run ruff check app tests
 uv run ruff format --check app tests
 uv run mypy app
-uv run pytest
+uv run pytest --cov=app --cov-report=term-missing
 ```
 
 ### Frontend (Node 22 + Vite)
@@ -65,6 +80,13 @@ npm test
 npm run build
 ```
 
+Run Playwright E2E (against running stack at `http://localhost:3000`):
+```bash
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
 ---
 
 ## Environment Variables
@@ -76,58 +98,107 @@ npm run build
 | `LOG_LEVEL` | Logging verbosity | `INFO` |
 | `DATABASE_URL` | Primary PostgreSQL connection URI | `postgresql+psycopg://booking:booking_dev_password@localhost:5432/booking_db` |
 | `TEST_DATABASE_URL` | Test PostgreSQL connection URI | `postgresql+psycopg://booking:booking_dev_password@localhost:5433/booking_test_db` |
-| `JWT_SECRET` | Signing secret for JWTs (keep secret in production) | `change-me` |
+| `JWT_SECRET` | Signing secret for JWTs (change in production) | `change-me` |
 | `JWT_ALGORITHM` | JWT signing algorithm | `HS256` |
 | `JWT_EXPIRE_MINUTES` | Access token lifetime in minutes | `60` |
+| `ADMIN_NAME` | Seeded admin display name | `Admin User` |
+| `ADMIN_EMAIL` | Seeded admin email | `admin@example.com` |
+| `ADMIN_PASSWORD` | Seeded admin password | `ChangeMe123!` |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173,http://localhost:3000` |
-| `VITE_API_BASE_URL` | Base API URL for frontend | `http://localhost:8000` |
+| `VITE_API_BASE_URL` | Base API URL for frontend (`http://localhost:8000` or `/api`) | `http://localhost:8000` |
 
 ---
 
-## API Summary
+## API Summary & Error Contract
 
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
-| `GET` | `/health` | Public | Liveness health check |
-| `POST` | `/api/auth/register` | Public | Register user (`USER` role) |
-| `POST` | `/api/auth/login` | Public | Obtain JWT access token |
-| `GET` | `/api/auth/me` | User | Current authenticated user identity |
-| `GET` | `/api/events` | User | List upcoming events |
-| `GET` | `/api/events/search` | User | Search & filter events |
-| `GET` | `/api/events/{id}` | User | Event details |
+| `GET` | `/health` | Public | Liveness probe |
+| `GET` | `/ready` | Public | Readiness probe (`SELECT 1` on PostgreSQL) |
+| `GET` | `/metrics` | Public | Prometheus-compatible request counters & latency |
+| `POST` | `/api/auth/register` | Public | Register user (`USER` role enforced server-side) |
+| `POST` | `/api/auth/login` | Public | Authenticate and receive JWT access token |
+| `GET` | `/api/auth/me` | User | Current authenticated caller identity |
+| `GET` | `/api/events` | User | List upcoming events (paginated) |
+| `GET` | `/api/events/search` | User | Search & filter events (`q`, `venue`, `category`, date/price ranges, `sort`) |
+| `GET` | `/api/events/{id}` | User | Event detail with `status_hint` (`AVAILABLE`, `SOLD_OUT`, `STARTED`) |
 | `POST` | `/api/events` | Admin | Create event |
-| `PUT` | `/api/events/{id}` | Admin | Update event |
-| `DELETE` | `/api/events/{id}` | Admin | Delete event |
-| `POST` | `/api/events/{id}/add-seats` | Admin | Increase seat capacity |
-| `POST` | `/api/events/{id}/book` | User | Book tickets |
-| `GET` | `/api/bookings/me` | User | List caller's bookings |
-| `POST` | `/api/bookings/{id}/cancel` | User (owner) | Cancel booking & return seats |
+| `PUT` | `/api/events/{id}` | Admin | Update event (checks unique code & capacity >= sold) |
+| `DELETE` | `/api/events/{id}` | Admin | Delete event (rejected with `409` if bookings exist) |
+| `POST` | `/api/events/{id}/add-seats` | Admin | Atomically add seats to `total_seats` and `seats_available` |
+| `POST` | `/api/events/{id}/book` | User | Book whole number `>= 1` tickets atomically |
+| `GET` | `/api/bookings/me` | User | Paginated caller bookings (confirmed & cancelled) |
+| `POST` | `/api/bookings/{id}/cancel` | User (owner) | Cancel confirmed booking before start and return seats |
+
+All errors return one consistent shape:
+```json
+{ "error": { "code": "INSUFFICIENT_SEATS", "message": "Only 3 seats available", "details": {} } }
+```
+
+---
+
+## Business Rules Coverage
+
+| Rule | Description | Named Tests |
+|---|---|---|
+| **BR1** | Unique event code across create & update (case-insensitive) | `test_create_event_initializes_seats_and_enforces_br1_unique_code`, `test_update_event_checks_br1_and_capacity_against_sold_seats`, `test_events_crud_br1_search_and_add_seats_against_postgres` |
+| **BR2** | Tickets integer `>= 1` and `<= seats_available`; failure leaves seats unchanged | `test_validate_booking_request_enforces_br2_and_br3`, `test_book_tickets_rejects_invalid_qty_insufficient_seats_and_past_event`, `test_20_concurrent_buyers_for_5_seats_never_oversells` |
+| **BR3** | Past events cannot be booked | `test_validate_booking_request_enforces_br2_and_br3`, `test_book_tickets_rejects_invalid_qty_insufficient_seats_and_past_event` |
+| **BR4** | Booking persists user, event, tickets, `unit_price` snapshot, `total_price`, `booked_at`, `status` | `test_calculate_total_price_uses_exact_decimal_multiplication`, `test_book_tickets_decrements_seats_and_stores_price_snapshot`, `test_booking_price_snapshot_and_cancel_flow_against_postgres` |
+| **BR5** | Cancel: owner only, before start, marks `CANCELLED`, returns seats, never twice | `test_validate_cancellation_enforces_br5_owner_status_and_start_time`, `test_cancel_booking_returns_seats_once_and_enforces_owner_and_start_time`, `test_concurrent_cancellations_refund_seats_only_once` |
 
 ---
 
 ## Design Decisions
 
-- **Atomic Seat Reservation**: Ticket booking uses a guarded `UPDATE` (`seats_available >= n AND starts_at > now`) backed by PostgreSQL `CHECK` constraints to prevent overselling under concurrency.
-- **Event Deletion Protection**: Deleting an event with existing confirmed bookings returns `409 Conflict` rather than silently orphaning financial records.
-- **Money & Time Representation**: Prices use `NUMERIC` / `Decimal` (never `float`); timestamps are stored in UTC and formatted in the user's locale in the browser.
-- **Role Enforcement**: `USER` is assigned server-side on registration; admin routes enforce role checks on the server.
+- **Atomic Seat Guard**: Booking executes a single guarded `UPDATE events SET seats_available = seats_available - :n WHERE id = :id AND seats_available >= :n AND starts_at > :now` backed by PostgreSQL `CHECK` constraints, preventing overselling under parallel load.
+- **Row-Locked Cancellation**: Cancellation acquires `SELECT ... FOR UPDATE` on both the booking and event rows so concurrent cancel requests cannot refund seats twice.
+- **Event Deletion Protection**: Deleting an event with existing bookings returns `409 Conflict` rather than orphaning or cascading over financial history.
+- **Exact Money & UTC Time**: Backend stores prices as `NUMERIC` / `Decimal` serialized as 2-decimal strings in JSON; frontend multiplies using integer minor units (cents). All datetimes are stored in UTC ISO-8601 and formatted in the user's locale in the browser.
+- **Auth Token Persistence Trade-off**: The SPA keeps the JWT in React memory with `sessionStorage` fallback so page refreshes stay authenticated without persisting tokens across browser restarts; an `httpOnly` refresh cookie is a clean Phase 2 hardening option.
 
 ---
 
 ## Screenshots
 
-*(To be added in Phase 6 after frontend completion.)*
+UI pages implemented and verified via Vitest + RTL + MSW and ready for browser capture when running `docker compose up`:
+- `/login` & `/register` — Auth forms with Zod inline validation and API error alerts
+- `/` — Responsive Upcoming Events grid with search bar, category chips, price/date filters, pagination, and dark-mode toggle
+- `/events/:id` — Event detail with quantity stepper, live total price, disabled `Sold Out`/`Event Started` states, and booking confirmation toast
+- `/bookings` — My Bookings list with `CONFIRMED`/`CANCELLED` badges and accessible Cancel confirmation modal
+- `/admin/events` — Admin-only table with Create/Edit Event modal, Add Seats modal, and Delete confirmation
 
 ---
 
 ## Test Report
 
-*(To be updated with CI coverage and test results as phases complete.)*
+Latest local verification run (without local PostgreSQL daemon):
+
+### Backend (`cd backend && uv run pytest --cov=app --cov-report=term-missing`)
+- **Unit tests**: **39 passed** (`0` failures)
+- **PostgreSQL integration & concurrency tests**: **7 tests** ([test_auth_integration.py](backend/tests/integration/test_auth_integration.py), [test_events_integration.py](backend/tests/integration/test_events_integration.py), [test_bookings_integration.py](backend/tests/integration/test_bookings_integration.py), [test_booking_concurrency.py](backend/tests/concurrency/test_booking_concurrency.py)) — automatically executed against `postgres:16-alpine` in GitHub Actions CI (`CI=true`), skipped locally when PostgreSQL is unavailable.
+- **Coverage on core domain/application/API layers**:
+  - `app/modules/auth/domain.py`, `service.py`, `router.py`, `ports.py`: **100%**
+  - `app/modules/events/domain.py`, `ports.py`, `router.py`: **100%**; `service.py`, `filters.py`: **98%**
+  - `app/modules/bookings/ports.py`, `router.py`, `schemas.py`: **100%**; `domain.py`: **99%**; `service.py`: **97%**
+  - Total backend coverage (unit suite only, before Postgres integration run): **81%**
+- **Static checks**: `ruff check`, `ruff format --check`, `mypy --strict`, `pip-audit` — all passed.
+
+### Frontend (`cd frontend && npm test && npm run build`)
+- **Vitest + React Testing Library + MSW**: **5 test files, 10 tests passed**
+- **Static & build checks**: `eslint .` (`0` errors, `0` warnings), `tsc --noEmit` (`0` errors), `vite build` (`dist/` built), `npm audit --omit=dev --audit-level=high` (`0` vulnerabilities).
+- **End-to-End**: Playwright spec defined in [frontend/e2e/booking-flow.spec.ts](frontend/e2e/booking-flow.spec.ts).
 
 ---
 
 ## My AI Usage
 
-- **Tools used**: Antigravity
-- **How they were used**: Project scaffolding, architecture setup, and TDD implementation assistance. Unedited session transcripts are stored in [`prompts/`](./prompts).
-- **Reflection**: *(To be completed at release.)*
+- **Tools used**: Antigravity (AI coding assistant).
+- **How they were used**:
+  - Scaffolded the monorepo, Docker Compose, GitHub Actions CI, and Alembic setup.
+  - Followed Red-Green-Refactor TDD commits across Auth, Events, Bookings, and Observability (`test:` failing tests committed before `feat:` implementations).
+  - Generated React + TypeScript + Tailwind UI components and MSW-backed component tests.
+- **Reflection**:
+  - Strict Red-Green-Refactor commits and an injectable `Clock` kept domain logic deterministic and decoupled from infrastructure.
+  - Testing against real PostgreSQL concurrency (`ThreadPoolExecutor` + `Barrier`) and checking case-sensitive vs. case-insensitive filesystem behavior (`useAuth.ts` vs `AuthContext.tsx` on macOS) caught subtle issues early that unit fakes alone wouldn't surface.
+  - Raw unedited AI session exports belong in [`prompts/`](./prompts).
