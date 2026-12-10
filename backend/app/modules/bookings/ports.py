@@ -5,6 +5,15 @@ from typing import Protocol
 from uuid import UUID
 
 from app.modules.bookings.domain import BookingWithEvent
+from app.modules.events.domain import Event
+
+
+class EventLookup(Protocol):
+    """Minimal read port for looking up an event during booking."""
+
+    def get_by_id(self, event_id: UUID) -> Event | None:
+        """Fetch an event by ID."""
+        ...
 
 
 @dataclass(frozen=True, slots=True)
