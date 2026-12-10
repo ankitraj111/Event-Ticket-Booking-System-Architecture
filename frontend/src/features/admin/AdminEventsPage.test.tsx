@@ -7,6 +7,7 @@ import { renderWithProviders, seedTestAuthSession } from "../../test/renderWithP
 import { server } from "../../test/server";
 import { AdminRoute } from "../auth/ProtectedRoute";
 import { AdminEventsPage } from "./AdminEventsPage";
+import { AdminLoginPage } from "./AdminLoginPage";
 
 const ADMIN = {
   id: "a1",
@@ -24,8 +25,19 @@ const NORMAL_USER = {
   created_at: "2026-12-10T10:00:00Z",
 };
 
-describe("AdminEventsPage", () => {
-  it("redirects non-admin users away from admin routes", () => {
+describe("Admin Portal", () => {
+  it("redirects unauthenticated visitors to /admin/login and non-admins to /", () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/login" element={<div>Admin Login Screen</div>} />
+        <Route element={<AdminRoute />}>
+          <Route path="/admin/events" element={<AdminEventsPage />} />
+        </Route>
+      </Routes>,
+      { initialEntries: ["/admin/events"] }
+    );
+    expect(screen.getByText("Admin Login Screen")).toBeInTheDocument();
+
     seedTestAuthSession(NORMAL_USER);
     renderWithProviders(
       <Routes>
@@ -38,6 +50,47 @@ describe("AdminEventsPage", () => {
     );
 
     expect(screen.getByText("Home Dashboard")).toBeInTheDocument();
+  });
+
+  it("rejects standard USER login on /admin/login and allows ADMIN", async () => {
+    server.use(
+      http.post("*/api/auth/login", async ({ request }) => {
+        const body = (await request.json()) as { email: string };
+        if (body.email === "user@example.com") {
+          return HttpResponse.json({
+            access_token: "user-jwt",
+            token_type: "bearer",
+            user: NORMAL_USER,
+          });
+        }
+        return HttpResponse.json({
+          access_token: "admin-jwt",
+          token_type: "bearer",
+          user: ADMIN,
+        });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/admin/events" element={<div>Admin Events Console</div>} />
+      </Routes>,
+      { initialEntries: ["/admin/login"] }
+    );
+
+    await user.type(screen.getByLabelText(/admin email/i), "user@example.com");
+    await user.type(screen.getByLabelText(/password/i), "Password123!");
+    await user.click(screen.getByRole("button", { name: /sign in to admin portal/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/restricted to administrators/i);
+
+    await user.clear(screen.getByLabelText(/admin email/i));
+    await user.type(screen.getByLabelText(/admin email/i), "admin@example.com");
+    await user.click(screen.getByRole("button", { name: /sign in to admin portal/i }));
+
+    expect(await screen.findByText("Admin Events Console")).toBeInTheDocument();
   });
 
   it("allows admin to create an event and add seats", async () => {

@@ -180,6 +180,46 @@ export function AdminEventsPage() {
         </Button>
       </div>
 
+      {eventsQuery.data ? (
+        <section aria-label="Catalogue summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total Events
+            </p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              {eventsQuery.data.total}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Total Capacity
+            </p>
+            <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
+              {eventsQuery.data.items.reduce((sum, ev) => sum + ev.total_seats, 0)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Seats Available
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-600">
+              {eventsQuery.data.items.reduce((sum, ev) => sum + ev.seats_available, 0)}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Tickets Sold
+            </p>
+            <p className="mt-1 text-2xl font-bold text-indigo-600">
+              {eventsQuery.data.items.reduce(
+                (sum, ev) => sum + (ev.total_seats - ev.seats_available),
+                0
+              )}
+            </p>
+          </div>
+        </section>
+      ) : null}
+
       {eventsQuery.isError ? (
         <ErrorAlert
           message={

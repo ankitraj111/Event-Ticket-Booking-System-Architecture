@@ -120,6 +120,14 @@ export function LoginPage() {
             Create one
           </Link>
         </p>
+        <div className="mt-4 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
+          <Link
+            to="/admin/login"
+            className="text-xs font-medium text-slate-500 hover:text-indigo-600 dark:text-slate-400"
+          >
+            Event Organizer / Admin? Go to Admin Portal &rarr;
+          </Link>
+        </div>
       </div>
     </main>
   );
