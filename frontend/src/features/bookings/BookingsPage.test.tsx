@@ -101,6 +101,12 @@ describe("BookingsPage", () => {
     );
 
     expect(await screen.findByText("Upcoming Jazz")).toBeInTheDocument();
+
+    // Open Digital Pass modal
+    await user.click(screen.getAllByRole("button", { name: /view pass/i })[0]);
+    expect(await screen.findByLabelText(/digital pass verification matrix/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^done$/i }));
+
     const cancelButtons = screen.getAllByRole("button", { name: /cancel booking/i });
     expect(cancelButtons).toHaveLength(1);
 
