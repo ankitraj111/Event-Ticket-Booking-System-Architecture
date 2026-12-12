@@ -106,6 +106,11 @@ npm run test:e2e
 | `ADMIN_PASSWORD` | Seeded admin password | `ChangeMe123!` |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173,http://localhost:3000` |
 | `VITE_API_BASE_URL` | Base API URL for frontend (`http://localhost:8000` or `/api`) | `http://localhost:8000` |
+| `RAZORPAY_KEY_ID` | Razorpay API key ID (omit locally to enable simulated sandbox mode) | `""` |
+| `RAZORPAY_KEY_SECRET` | Razorpay API key secret for Orders API & Checkout HMAC verification | `""` |
+| `RAZORPAY_WEBHOOK_SECRET` | Secret used to verify `X-Razorpay-Signature` on `/api/payments/razorpay/webhook` | `""` |
+| `RAZORPAY_CURRENCY` | Currency passed to Razorpay Orders API (`INR` / `USD`) | `INR` |
+| `PAYMENT_HOLD_MINUTES` | Minutes a seat hold remains active in `PENDING_PAYMENT` before expiry | `10` |
 
 ---
 
@@ -127,6 +132,11 @@ npm run test:e2e
 | `DELETE` | `/api/events/{id}` | Admin | Delete event (rejected with `409` if bookings exist) |
 | `POST` | `/api/events/{id}/add-seats` | Admin | Atomically add seats to `total_seats` and `seats_available` |
 | `POST` | `/api/events/{id}/book` | User | Book whole number `>= 1` tickets atomically |
+| `POST` | `/api/payments/razorpay/create-order` | User | Atomically hold seats (`PENDING_PAYMENT`) & create Razorpay order (`Idempotency-Key` supported) |
+| `POST` | `/api/payments/razorpay/verify` | User | Verify Razorpay HMAC-SHA256 signature & promote booking to `CONFIRMED` |
+| `POST` | `/api/payments/razorpay/cancel-order` | User | Cancel a `PENDING_PAYMENT` order & atomically release held seats |
+| `POST` | `/api/payments/razorpay/demo-authorize` | User | Simulated sandbox helper (active only when Razorpay keys are omitted) |
+| `POST` | `/api/payments/razorpay/webhook` | Webhook | Verify `X-Razorpay-Signature` (`payment.captured` / `payment.failed`) idempotently |
 | `GET` | `/api/bookings/me` | User | Paginated caller bookings (confirmed & cancelled) |
 | `POST` | `/api/bookings/{id}/cancel` | User (owner) | Cancel confirmed booking before start and return seats |
 
@@ -156,6 +166,7 @@ All errors return one consistent shape:
 - **Event Deletion Protection**: Deleting an event with existing bookings returns `409 Conflict` rather than orphaning or cascading over financial history.
 - **Exact Money & UTC Time**: Backend stores prices as `NUMERIC` / `Decimal` serialized as 2-decimal strings in JSON; frontend multiplies using integer minor units (cents). All datetimes are stored in UTC ISO-8601 and formatted in the user's locale in the browser.
 - **Auth Token Persistence Trade-off**: The SPA keeps the JWT in React memory with `sessionStorage` fallback so page refreshes stay authenticated without persisting tokens across browser restarts; an `httpOnly` refresh cookie is a clean Phase 2 hardening option.
+- **Razorpay Dual-Mode Gateway & Seat Holds**: `create-order` enforces `Idempotency-Key` and atomically decrements seats into `PENDING_PAYMENT` (`PAYMENT_HOLD_MINUTES` TTL) before verifying the HMAC-SHA256 signature (`order_id|payment_id`). When `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` are unset, a local `SimulatedRazorpayGateway` exercises the exact same signature verification and frontend checkout flow out of the box.
 
 ---
 
