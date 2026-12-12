@@ -16,6 +16,7 @@ from app.db.session import create_db_engine, get_session_factory
 from app.modules.auth.router import router as auth_router
 from app.modules.bookings.router import router as bookings_router
 from app.modules.events.router import router as events_router
+from app.modules.payments.router import router as payments_router
 
 
 def check_database_ready(
@@ -72,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(auth_router)
     application.include_router(events_router)
     application.include_router(bookings_router)
+    application.include_router(payments_router)
 
     @application.get("/health", tags=["system"])
     def health() -> dict[str, str]:
