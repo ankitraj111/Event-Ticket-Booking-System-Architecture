@@ -1,25 +1,48 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowLeft, CalendarDays, CheckCircle2, MapPin, Minus, Plus, ShieldCheck, Users } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  MapPin,
+  Minus,
+  Plus,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { useToast } from "../../components/ui/useToast";
 import { ApiError } from "../../lib/api/client";
+import type { RazorpayOrderResponse } from "../../lib/api/types";
 import { CATEGORY_THEMES } from "../../lib/categoryTheme";
 import { formatEventDate } from "../../lib/date";
 import { formatCurrency, multiplyMoney } from "../../lib/money";
-import { bookTickets, getEventById } from "./api";
+import { useAuth } from "../auth/useAuth";
+import { RazorpayCheckoutModal } from "../payments/RazorpayCheckoutModal";
+import {
+  cancelPendingRazorpayOrder,
+  createRazorpayOrder,
+  demoAuthorizeRazorpay,
+  verifyRazorpayPayment,
+} from "../payments/api";
+import { loadRazorpayScript } from "../payments/razorpayCheckout";
+import { getEventById } from "./api";
 
 export function EventDetailPage() {
   const { id = "" } = useParams();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const { user } = useAuth();
   const [tickets, setTickets] = useState(1);
   const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [sandboxOrder, setSandboxOrder] = useState<RazorpayOrderResponse | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   const eventQuery = useQuery({
     queryKey: ["event", id],
@@ -27,17 +50,117 @@ export function EventDetailPage() {
     enabled: Boolean(id),
   });
 
-  const bookMutation = useMutation({
-    mutationFn: (qty: number) => bookTickets(id, qty),
-    onSuccess: (created) => {
+  const invalidateBookingQueries = () => {
+    void queryClient.invalidateQueries({ queryKey: ["event", id] });
+    void queryClient.invalidateQueries({ queryKey: ["events"] });
+    void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+  };
+
+  const verifyMutation = useMutation({
+    mutationFn: verifyRazorpayPayment,
+    onSuccess: (confirmed) => {
+      setSandboxOrder(null);
+      setPaymentError(null);
+      idempotencyKeyRef.current = null;
       setBookingConfirmed(true);
       setTickets(1);
-      showToast(`Booked ${created.tickets} ticket(s) for ${created.event_name}`);
-      void queryClient.invalidateQueries({ queryKey: ["event", id] });
-      void queryClient.invalidateQueries({ queryKey: ["events"] });
-      void queryClient.invalidateQueries({ queryKey: ["bookings"] });
+      showToast(`Payment verified! Booked ${confirmed.tickets} ticket(s) for ${confirmed.event_name}`);
+      invalidateBookingQueries();
+    },
+    onError: (err) => {
+      setPaymentError(err instanceof ApiError ? err.message : "Payment verification failed.");
     },
   });
+
+  const cancelOrderMutation = useMutation({
+    mutationFn: (bookingId: string) => cancelPendingRazorpayOrder(bookingId),
+    onSuccess: () => {
+      setSandboxOrder(null);
+      setPaymentError(null);
+      idempotencyKeyRef.current = null;
+      showToast("Payment cancelled and held seats released", "error");
+      invalidateBookingQueries();
+    },
+    onError: (err) => {
+      setSandboxOrder(null);
+      setPaymentError(err instanceof ApiError ? err.message : "Unable to release held seats.");
+      invalidateBookingQueries();
+    },
+  });
+
+  const createOrderMutation = useMutation({
+    mutationFn: async (qty: number) => {
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `idem_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      }
+      return createRazorpayOrder(id, qty, idempotencyKeyRef.current);
+    },
+    onSuccess: async (order) => {
+      setPaymentError(null);
+      invalidateBookingQueries();
+
+      if (order.mode === "live") {
+        const loaded = await loadRazorpayScript();
+        if (!loaded || !window.Razorpay) {
+          setPaymentError("Unable to load Razorpay Checkout SDK. Releasing hold.");
+          cancelOrderMutation.mutate(order.booking_id);
+          return;
+        }
+        const rzp = new window.Razorpay({
+          key: order.key_id,
+          amount: order.amount_minor,
+          currency: order.currency,
+          name: "StagePass",
+          description: order.event_name,
+          order_id: order.order_id,
+          prefill: {
+            name: user?.name,
+            email: user?.email,
+          },
+          theme: { color: "#4f46e5" },
+          handler: (response) => {
+            verifyMutation.mutate({
+              booking_id: order.booking_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+          },
+          modal: {
+            ondismiss: () => {
+              cancelOrderMutation.mutate(order.booking_id);
+            },
+          },
+        });
+        rzp.open();
+        return;
+      }
+
+      setSandboxOrder(order);
+    },
+    onError: (err) => {
+      idempotencyKeyRef.current = null;
+      setPaymentError(err instanceof ApiError ? err.message : "Could not initiate Razorpay order.");
+    },
+  });
+
+  const handleSimulatedPay = async (order: RazorpayOrderResponse) => {
+    setPaymentError(null);
+    try {
+      const signed = await demoAuthorizeRazorpay(order.booking_id, order.order_id);
+      verifyMutation.mutate({
+        booking_id: order.booking_id,
+        razorpay_order_id: signed.razorpay_order_id,
+        razorpay_payment_id: signed.razorpay_payment_id,
+        razorpay_signature: signed.razorpay_signature,
+      });
+    } catch (err) {
+      setPaymentError(err instanceof ApiError ? err.message : "Simulated payment failed.");
+    }
+  };
 
   if (eventQuery.isLoading) {
     return (
@@ -277,15 +400,9 @@ export function EventDetailPage() {
             </div>
           </div>
 
-          {bookMutation.isError ? (
+          {paymentError && !sandboxOrder ? (
             <div className="mt-4">
-              <ErrorAlert
-                message={
-                  bookMutation.error instanceof ApiError
-                    ? bookMutation.error.message
-                    : "Could not complete booking."
-                }
-              />
+              <ErrorAlert message={paymentError} />
             </div>
           ) : null}
 
@@ -294,8 +411,11 @@ export function EventDetailPage() {
               className="w-full"
               size="lg"
               disabled={!canBook}
-              isLoading={bookMutation.isPending}
-              onClick={() => bookMutation.mutate(clampedTickets)}
+              isLoading={createOrderMutation.isPending}
+              onClick={() => {
+                setBookingConfirmed(false);
+                createOrderMutation.mutate(clampedTickets);
+              }}
             >
               {isStarted ? "Event Started" : isSoldOut ? "Sold Out" : "Book Tickets"}
             </Button>
@@ -306,7 +426,7 @@ export function EventDetailPage() {
           ) : (
             <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-500">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-              Instant confirmation &amp; locked ticket price
+              Secured by Razorpay · UPI, Cards &amp; Netbanking
             </p>
           )}
 
@@ -323,6 +443,14 @@ export function EventDetailPage() {
           ) : null}
         </aside>
       </div>
+
+      <RazorpayCheckoutModal
+        order={sandboxOrder}
+        isSubmitting={verifyMutation.isPending || cancelOrderMutation.isPending}
+        error={paymentError}
+        onConfirmPay={handleSimulatedPay}
+        onCancelCheckout={(order) => cancelOrderMutation.mutate(order.booking_id)}
+      />
     </motion.div>
   );
 }

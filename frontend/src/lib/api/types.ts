@@ -10,7 +10,7 @@ export type EventCategory =
 
 export type EventStatusHint = "AVAILABLE" | "SOLD_OUT" | "STARTED";
 
-export type BookingStatus = "CONFIRMED" | "CANCELLED";
+export type BookingStatus = "PENDING_PAYMENT" | "CONFIRMED" | "CANCELLED" | "EXPIRED";
 
 export interface User {
   id: string;
@@ -72,6 +72,32 @@ export interface BookingItem {
   status: BookingStatus;
   booked_at: string;
   cancelled_at: string | null;
+  hold_expires_at?: string | null;
+}
+
+export interface RazorpayOrderResponse {
+  booking_id: string;
+  payment_id: string;
+  order_id: string;
+  amount_minor: number;
+  currency: string;
+  key_id: string;
+  mode: "live" | "simulated";
+  hold_expires_at: string;
+  event_name: string;
+}
+
+export interface VerifyRazorpayPaymentPayload {
+  booking_id: string;
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+export interface DemoAuthorizeResponse {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
 }
 
 export interface PaginatedBookings {

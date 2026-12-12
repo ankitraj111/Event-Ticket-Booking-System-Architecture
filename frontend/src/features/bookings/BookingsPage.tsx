@@ -169,8 +169,16 @@ export function BookingsPage() {
                 >
                   <div className="flex-1 space-y-2 p-5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone={booking.status === "CONFIRMED" ? "success" : "neutral"}>
-                        {booking.status}
+                      <Badge
+                        tone={
+                          booking.status === "CONFIRMED"
+                            ? "success"
+                            : booking.status === "PENDING_PAYMENT"
+                              ? "warning"
+                              : "neutral"
+                        }
+                      >
+                        {booking.status === "PENDING_PAYMENT" ? "Awaiting Payment" : booking.status}
                       </Badge>
                       <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {booking.event_code}

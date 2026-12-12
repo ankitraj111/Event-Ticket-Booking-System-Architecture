@@ -34,7 +34,7 @@ function makeEvent(overrides: Partial<EventItem> = {}): EventItem {
   };
 }
 
-describe("Events and Booking flow", () => {
+describe("Events and Razorpay Booking flow", () => {
   beforeEach(() => {
     seedTestAuthSession(BASE_USER);
   });
@@ -109,34 +109,54 @@ describe("Events and Booking flow", () => {
     expect(screen.getByText(/event has already started/i)).toBeInTheDocument();
   });
 
-  it("updates live total price and decrements seats on booking", async () => {
+  it("completes Razorpay sandbox checkout and confirms booking", async () => {
     let available = 10;
     server.use(
       http.get("*/api/events/e1", () =>
         HttpResponse.json(makeEvent({ seats_available: available }))
       ),
-      http.post("*/api/events/e1/book", async ({ request }) => {
+      http.post("*/api/payments/razorpay/create-order", async ({ request }) => {
         const body = (await request.json()) as { tickets: number };
         available -= body.tickets;
         return HttpResponse.json(
           {
-            id: "b1",
-            user_id: "u1",
-            event_id: "e1",
-            event_code: "JAZZ-1",
+            booking_id: "b1",
+            payment_id: "p1",
+            order_id: "order_sim_123",
+            amount_minor: 9000,
+            currency: "INR",
+            key_id: "rzp_test_sim",
+            mode: "simulated",
+            hold_expires_at: new Date(Date.now() + 600_000).toISOString(),
             event_name: "Midnight Jazz",
-            event_venue: "Blue Note",
-            event_starts_at: "2027-01-15T19:00:00Z",
-            tickets: body.tickets,
-            unit_price: "45.00",
-            total_price: "90.00",
-            status: "CONFIRMED",
-            booked_at: "2026-12-10T12:00:00Z",
-            cancelled_at: null,
           },
           { status: 201 }
         );
-      })
+      }),
+      http.post("*/api/payments/razorpay/demo-authorize", () =>
+        HttpResponse.json({
+          razorpay_order_id: "order_sim_123",
+          razorpay_payment_id: "pay_sim_456",
+          razorpay_signature: "sig_valid",
+        })
+      ),
+      http.post("*/api/payments/razorpay/verify", () =>
+        HttpResponse.json({
+          id: "b1",
+          user_id: "u1",
+          event_id: "e1",
+          event_code: "JAZZ-1",
+          event_name: "Midnight Jazz",
+          event_venue: "Blue Note",
+          event_starts_at: "2027-01-15T19:00:00Z",
+          tickets: 2,
+          unit_price: "45.00",
+          total_price: "90.00",
+          status: "CONFIRMED",
+          booked_at: "2026-12-10T12:00:00Z",
+          cancelled_at: null,
+        })
+      )
     );
 
     const user = userEvent.setup();
@@ -152,9 +172,13 @@ describe("Events and Booking flow", () => {
     expect(screen.getByTestId("live-total-price")).toHaveTextContent("$90.00");
 
     await user.click(screen.getByRole("button", { name: /book tickets/i }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /pay inr 90\.00 now/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/8 of 100 seats remaining/i)).toBeInTheDocument();
+      expect(screen.getByText(/booking confirmed!/i)).toBeInTheDocument();
     });
   });
 });
