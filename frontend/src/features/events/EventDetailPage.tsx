@@ -9,8 +9,11 @@ import {
   MapPin,
   Minus,
   Plus,
+  QrCode,
+  RefreshCw,
   ShieldCheck,
   Users,
+  Zap,
 } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
@@ -215,13 +218,19 @@ export function EventDetailPage() {
       transition={{ duration: 0.2 }}
       className="space-y-6"
     >
-      <Link
-        to="/"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:text-indigo-500"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to events
-      </Link>
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs font-medium text-slate-500">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-rose-600 hover:text-rose-500"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to events
+        </Link>
+        <span>/</span>
+        <span>{event.category}</span>
+        <span>/</span>
+        <span className="truncate text-slate-800 dark:text-slate-200">{event.name}</span>
+      </nav>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
@@ -251,7 +260,7 @@ export function EventDetailPage() {
           <div className="space-y-6 p-6 sm:p-8">
             <dl className="grid gap-4 sm:grid-cols-2">
               <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
-                <CalendarDays className="mt-0.5 h-5 w-5 text-indigo-600" />
+                <CalendarDays className="mt-0.5 h-5 w-5 text-rose-600" />
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Date &amp; Time
@@ -263,7 +272,7 @@ export function EventDetailPage() {
               </div>
 
               <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
-                <MapPin className="mt-0.5 h-5 w-5 text-indigo-600" />
+                <MapPin className="mt-0.5 h-5 w-5 text-rose-600" />
                 <div>
                   <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Venue
@@ -275,7 +284,7 @@ export function EventDetailPage() {
               </div>
 
               <div className="flex items-start gap-3 rounded-2xl bg-slate-50 p-4 sm:col-span-2 dark:bg-slate-800/60">
-                <Users className="mt-0.5 h-5 w-5 text-indigo-600" />
+                <Users className="mt-0.5 h-5 w-5 text-rose-600" />
                 <div className="w-full">
                   <div className="flex items-center justify-between">
                     <dt className="text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -303,10 +312,45 @@ export function EventDetailPage() {
                 </div>
               </div>
             </dl>
+
+            <div className="border-t border-slate-100 pt-5 dark:border-slate-800">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Event Highlights &amp; Guarantees
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                  <QrCode className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Digital QR Pass
+                    </p>
+                    <p className="text-[11px] text-slate-500">Instant entry pass after payment</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                  <Zap className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      10-Min Seat Hold
+                    </p>
+                    <p className="text-[11px] text-slate-500">Reserved exclusively during checkout</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 p-3 dark:border-slate-800">
+                  <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <div>
+                    <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                      Easy Cancellation
+                    </p>
+                    <p className="text-[11px] text-slate-500">Cancel anytime before event start</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        <aside className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <aside className="h-fit rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-24 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white">Book Tickets</h2>
           <p className="mt-1 text-3xl font-extrabold text-slate-900 dark:text-white">
             {formatCurrency(event.ticket_price)}{" "}
@@ -408,7 +452,7 @@ export function EventDetailPage() {
 
           <div className="mt-6" title={disabledReason}>
             <Button
-              className="w-full"
+              className="w-full bg-gradient-to-r from-rose-600 to-orange-500 text-white hover:opacity-95 focus-visible:ring-rose-500"
               size="lg"
               disabled={!canBook}
               isLoading={createOrderMutation.isPending}
