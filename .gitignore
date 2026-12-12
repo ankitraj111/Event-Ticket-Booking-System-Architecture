@@ -33,3 +33,6 @@ frontend/test-results/
 
 # Submission bundles
 *.bundle
+
+# Vercel local state
+.vercel

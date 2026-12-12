@@ -40,6 +40,17 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
+    @field_validator("database_url", "test_database_url", mode="before")
+    @classmethod
+    def normalize_database_url(cls, value: object) -> object:
+        if isinstance(value, str):
+            stripped = value.strip()
+            if stripped.startswith("postgres://"):
+                return "postgresql+psycopg://" + stripped[len("postgres://") :]
+            if stripped.startswith("postgresql://"):
+                return "postgresql+psycopg://" + stripped[len("postgresql://") :]
+        return value
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def parse_cors_origins(cls, value: object) -> object:

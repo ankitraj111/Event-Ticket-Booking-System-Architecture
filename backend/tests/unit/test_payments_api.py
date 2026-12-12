@@ -15,6 +15,8 @@ def _make_sqlite_client(tmp_path: Path) -> tuple[TestClient, dict[str, str], str
     settings = Settings(
         database_url=f"sqlite+pysqlite:///{db_file}",
         jwt_secret="payments-api-test-secret-key-at-least-32-bytes",
+        razorpay_key_id="",
+        razorpay_key_secret="",
         razorpay_webhook_secret="local_sandbox_webhook_secret",
     )
     app = create_app(settings)

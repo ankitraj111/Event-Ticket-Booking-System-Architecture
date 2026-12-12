@@ -61,3 +61,6 @@ packages = ["app"]
 [tool.coverage.run]
 source = ["app"]
 omit = ["app/db/migrations/*"]
+
+[tool.vercel]
+entrypoint = "app.main:app"
