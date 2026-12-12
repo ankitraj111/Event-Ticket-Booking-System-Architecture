@@ -12,8 +12,10 @@ from app.modules.events.domain import Event
 class BookingStatus(StrEnum):
     """Lifecycle states of a ticket booking."""
 
+    PENDING_PAYMENT = "PENDING_PAYMENT"
     CONFIRMED = "CONFIRMED"
     CANCELLED = "CANCELLED"
+    EXPIRED = "EXPIRED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +31,7 @@ class Booking:
     status: BookingStatus
     booked_at: datetime
     cancelled_at: datetime | None
+    hold_expires_at: datetime | None = None
 
 
 @dataclass(frozen=True, slots=True)
