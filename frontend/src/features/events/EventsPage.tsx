@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
-  Building2,
   CalendarDays,
   Clock,
   Flame,
   Heart,
+  Layers,
   MapPin,
   Search,
   Share2,
@@ -28,6 +28,7 @@ import { ApiError } from "../../lib/api/client";
 import type { EventCategory, EventItem } from "../../lib/api/types";
 import { CATEGORY_THEMES } from "../../lib/categoryTheme";
 import { formatEventDate } from "../../lib/date";
+import { EVENT_TYPE_CARDS, getEventCoverImage } from "../../lib/eventMedia";
 import { formatCurrency } from "../../lib/money";
 import { useAuth } from "../auth/useAuth";
 import { listUpcomingEvents, searchEvents } from "./api";
@@ -43,10 +44,10 @@ const CATEGORIES: Array<{ label: string; value: EventCategory | "" }> = [
 ];
 
 const FEATURED_VENUES = [
-  { name: "Blue Note Hall", tag: "Live Music & Jazz" },
-  { name: "Metro Convention Center", tag: "Tech & Summits" },
-  { name: "National Arena", tag: "Championship Sports" },
-  { name: "Royal Playhouse", tag: "Theatre & Arts" },
+  { name: "Blue Note Hall", tag: "Live Music & Jazz", image: "/images/concert.jpg" },
+  { name: "Metro Convention Center", tag: "Tech & Summits", image: "/images/conference.jpg" },
+  { name: "National Arena", tag: "Championship Sports", image: "/images/sports.jpg" },
+  { name: "Royal Playhouse", tag: "Theatre & Arts", image: "/images/theatre.jpg" },
 ];
 
 function statusBadge(event: EventItem) {
@@ -68,15 +69,14 @@ function occupancyBarColor(event: EventItem): string {
   return "bg-emerald-500";
 }
 
-function getDateParts(iso: string): { day: string; month: string; weekday: string } {
+function getDateParts(iso: string): { day: string; month: string } {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
-    return { day: "--", month: "---", weekday: "" };
+    return { day: "--", month: "---" };
   }
   return {
     day: String(date.getDate()).padStart(2, "0"),
     month: date.toLocaleString("en-IN", { month: "short" }).toUpperCase(),
-    weekday: date.toLocaleString("en-IN", { weekday: "short" }).toUpperCase(),
   };
 }
 
@@ -100,6 +100,7 @@ export function EventsPage() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [timeTab, setTimeTab] = useState<"all" | "week" | "month">("all");
+  const [ticketType, setTicketType] = useState<"all" | "budget" | "premium">("all");
 
   const hasFilters = Boolean(
     q.trim() ||
@@ -143,6 +144,7 @@ export function EventsPage() {
     setDateTo("");
     setSort("date");
     setTimeTab("all");
+    setTicketType("all");
     setPage(1);
   };
 
@@ -159,6 +161,21 @@ export function EventsPage() {
     const end = new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
     setDateFrom(toLocalDateTimeInput(now));
     setDateTo(toLocalDateTimeInput(end));
+  };
+
+  const applyTicketType = (type: "all" | "budget" | "premium") => {
+    setTicketType(type);
+    setPage(1);
+    if (type === "all") {
+      setMinPrice("");
+      setMaxPrice("");
+    } else if (type === "budget") {
+      setMinPrice("");
+      setMaxPrice("100");
+    } else {
+      setMinPrice("100");
+      setMaxPrice("");
+    }
   };
 
   const toggleSave = (eventId: string, eventName: string) => {
@@ -185,7 +202,7 @@ export function EventsPage() {
 
   return (
     <div className="space-y-8">
-      {/* AllEvents-style Clean Discovery Hero + Dual Search */}
+      {/* AllEvents-style Clean Discovery Hero + Photo Spotlight */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-center">
           <div className="space-y-4 lg:col-span-7">
@@ -197,9 +214,9 @@ export function EventsPage() {
               Discover concerts, workshops, sports &amp; conferences
             </h1>
             <p className="max-w-xl text-sm text-slate-600 dark:text-slate-300">
-              Search trending live experiences, filter by weekend or budget in{" "}
+              Explore live experiences by event type, weekend schedule, or budget in{" "}
               <span className="font-semibold text-slate-900 dark:text-white">INR (₹)</span>, and
-              book verified passes in seconds.
+              book verified QR passes in seconds.
             </p>
 
             {/* Dual Search Widget */}
@@ -262,6 +279,7 @@ export function EventsPage() {
                     value={minPrice}
                     onChange={(e) => {
                       setMinPrice(e.target.value);
+                      setTicketType("all");
                       setPage(1);
                     }}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
@@ -275,6 +293,7 @@ export function EventsPage() {
                     value={maxPrice}
                     onChange={(e) => {
                       setMaxPrice(e.target.value);
+                      setTicketType("all");
                       setPage(1);
                     }}
                     className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
@@ -318,27 +337,35 @@ export function EventsPage() {
             </div>
           </div>
 
-          {/* Spotlight Hero Card */}
+          {/* Photo Featured Spotlight */}
           <div className="lg:col-span-5">
             {spotlightEvent ? (
-              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white shadow-md dark:border-slate-700">
-                <div
-                  className={`bg-gradient-to-br ${CATEGORY_THEMES[spotlightEvent.category].gradient} p-5`}
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-1 font-semibold backdrop-blur">
+              <div className="group overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 text-white shadow-md dark:border-slate-700">
+                <div className="relative h-52 overflow-hidden">
+                  <img
+                    src={getEventCoverImage(spotlightEvent)}
+                    alt={spotlightEvent.name}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-black/20" />
+                  <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 text-xs">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 font-semibold backdrop-blur">
                       <Sparkles className="h-3 w-3 text-amber-300" />
                       Featured Spotlight
                     </span>
-                    <span className="font-mono text-white/85">{spotlightEvent.code}</span>
+                    <span className="rounded-md bg-black/45 px-2 py-0.5 font-mono text-white/90 backdrop-blur">
+                      {spotlightEvent.code}
+                    </span>
                   </div>
-                  <h2 className="mt-4 text-2xl font-extrabold leading-tight">
-                    {spotlightEvent.name}
-                  </h2>
-                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/90">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {spotlightEvent.venue} · {formatEventDate(spotlightEvent.starts_at)}
-                  </p>
+                  <div className="absolute inset-x-0 bottom-0 p-4">
+                    <h2 className="text-xl font-extrabold leading-tight sm:text-2xl">
+                      {spotlightEvent.name}
+                    </h2>
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-200">
+                      <MapPin className="h-3.5 w-3.5 text-[#f05537]" />
+                      {spotlightEvent.venue} · {formatEventDate(spotlightEvent.starts_at)}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between bg-slate-900 px-5 py-3.5">
                   <div>
@@ -381,10 +408,79 @@ export function EventsPage() {
         </div>
       </section>
 
-      {/* Horizontal Category Strip (AllEvents style) */}
-      <section aria-label="Browse by category" className="space-y-3">
+      {/* Explore by Event Type Visual Photo Strip (AllEvents style) */}
+      <section aria-label="Explore by event type" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Explore by Event Type
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Pick an experience style — live gigs, tech summits, sports, theatre, or workshops
+            </p>
+          </div>
+          {category ? (
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("");
+                setPage(1);
+              }}
+              className="text-xs font-semibold text-[#f05537] hover:underline"
+            >
+              Show all types
+            </button>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {EVENT_TYPE_CARDS.map((card) => {
+            const active = category === card.value;
+            const Icon = CATEGORY_THEMES[card.value].icon;
+            return (
+              <button
+                key={card.value}
+                type="button"
+                onClick={() => {
+                  setCategory(active ? "" : card.value);
+                  setPage(1);
+                }}
+                className={`group relative h-28 overflow-hidden rounded-2xl border text-left transition-all ${
+                  active
+                    ? "border-[#f05537] ring-2 ring-[#f05537] shadow-md"
+                    : "border-slate-200 hover:shadow-md dark:border-slate-800"
+                }`}
+              >
+                <img
+                  src={card.image}
+                  alt={card.label}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                />
+                <div
+                  className={`absolute inset-0 ${
+                    active
+                      ? "bg-gradient-to-t from-[#f05537]/90 via-black/45 to-black/20"
+                      : "bg-gradient-to-t from-black/85 via-black/40 to-black/15"
+                  }`}
+                />
+                <div className="absolute inset-0 flex flex-col justify-between p-3 text-white">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 backdrop-blur">
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-bold leading-tight">{card.label}</p>
+                    <p className="mt-0.5 truncate text-[10px] text-white/80">{card.tagline}</p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Quick Category Pills + Temporal & Ticket Type Filters */}
+      <section className="space-y-3">
         <div
-          className="flex flex-wrap items-center gap-2.5"
+          className="flex flex-wrap items-center gap-2"
           role="group"
           aria-label="Category filter"
         >
@@ -400,20 +496,19 @@ export function EventsPage() {
                   setCategory(cat.value);
                   setPage(1);
                 }}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${
                   active
                     ? "border-[#f05537] bg-[#f05537] text-white shadow-sm"
                     : "border-slate-200 bg-white text-slate-700 hover:border-[#f05537]/50 hover:text-[#f05537] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5" />
                 {cat.label}
               </button>
             );
           })}
         </div>
 
-        {/* Temporal + Budget Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400">
@@ -441,21 +536,31 @@ export function EventsPage() {
               </button>
             ))}
 
-            <button
-              type="button"
-              onClick={() => {
-                setMaxPrice((prev) => (prev === "100" ? "" : "100"));
-                setPage(1);
-              }}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
-                maxPrice === "100"
-                  ? "bg-[#fff1ee] text-[#f05537] ring-1 ring-[#f05537] dark:bg-orange-950 dark:text-orange-200"
-                  : "bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300"
-              }`}
-            >
-              <Tag className="h-3 w-3" />
-              Under ₹100
-            </button>
+            <span className="ml-2 inline-flex items-center gap-1 font-semibold text-slate-500 dark:text-slate-400">
+              <Layers className="h-3.5 w-3.5" />
+              Pass Type:
+            </span>
+            {(
+              [
+                { id: "all", label: "All Passes" },
+                { id: "budget", label: "Under ₹100" },
+                { id: "premium", label: "Premium ₹100+" },
+              ] as const
+            ).map((pt) => (
+              <button
+                key={pt.id}
+                type="button"
+                onClick={() => applyTicketType(pt.id)}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+                  ticketType === pt.id
+                    ? "bg-[#fff1ee] text-[#f05537] ring-1 ring-[#f05537] dark:bg-orange-950 dark:text-orange-200"
+                    : "bg-white text-slate-600 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300"
+                }`}
+              >
+                {pt.id !== "all" ? <Tag className="h-3 w-3" /> : null}
+                {pt.label}
+              </button>
+            ))}
 
             <button
               type="button"
@@ -491,7 +596,7 @@ export function EventsPage() {
         />
       ) : null}
 
-      {/* Trending Events Grid */}
+      {/* Trending Events Photo Grid */}
       <section aria-label="Trending events" className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -516,7 +621,7 @@ export function EventsPage() {
                 key={idx}
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
               >
-                <Skeleton className="h-32 w-full rounded-none" />
+                <Skeleton className="h-44 w-full rounded-none" />
                 <div className="space-y-3 p-5">
                   <Skeleton className="h-6 w-3/4" />
                   <Skeleton className="h-4 w-1/2" />
@@ -528,7 +633,7 @@ export function EventsPage() {
         ) : query.data && query.data.items.length === 0 ? (
           <EmptyState
             title="No matching events"
-            description="Try adjusting your search query, time window, or venue filter."
+            description="Try adjusting your search query, time window, or event type filter."
             action={
               hasFilters ? (
                 <Button variant="secondary" onClick={resetFilters}>
@@ -545,6 +650,7 @@ export function EventsPage() {
                 const CategoryIcon = theme.icon;
                 const dateParts = getDateParts(event.starts_at);
                 const isSaved = savedIds.includes(event.id);
+                const coverImg = getEventCoverImage(event);
                 const pctRemaining =
                   event.total_seats > 0
                     ? Math.round((event.seats_available / event.total_seats) * 100)
@@ -559,11 +665,16 @@ export function EventsPage() {
                     className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
                   >
                     <div>
-                      <div
-                        className={`relative flex h-32 flex-col justify-between bg-gradient-to-r ${theme.gradient} p-4 text-white`}
-                      >
-                        <div className="flex items-start justify-between">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-black/25 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur">
+                      <div className="relative h-44 overflow-hidden bg-slate-900 text-white">
+                        <img
+                          src={coverImg}
+                          alt={event.name}
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/30" />
+
+                        <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3.5">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur">
                             <CategoryIcon className="h-3 w-3" />
                             {event.category}
                           </span>
@@ -572,7 +683,7 @@ export function EventsPage() {
                               type="button"
                               onClick={() => handleShare(event)}
                               aria-label={`Share ${event.name}`}
-                              className="rounded-full bg-white/20 p-1.5 text-white backdrop-blur transition-colors hover:bg-white/30"
+                              className="rounded-full bg-black/40 p-1.5 text-white backdrop-blur transition-colors hover:bg-black/60"
                             >
                               <Share2 className="h-3.5 w-3.5" />
                             </button>
@@ -583,16 +694,16 @@ export function EventsPage() {
                                 isSaved ? `Remove ${event.name} from saved` : `Save ${event.name}`
                               }
                               aria-pressed={isSaved}
-                              className="rounded-full bg-white/20 p-1.5 text-white backdrop-blur transition-colors hover:bg-white/30"
+                              className="rounded-full bg-black/40 p-1.5 text-white backdrop-blur transition-colors hover:bg-black/60"
                             >
                               <Heart
-                                className={`h-3.5 w-3.5 ${isSaved ? "fill-rose-400 text-rose-200" : ""}`}
+                                className={`h-3.5 w-3.5 ${isSaved ? "fill-rose-400 text-rose-300" : ""}`}
                               />
                             </button>
                           </div>
                         </div>
 
-                        <div className="flex items-end justify-between">
+                        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-3.5">
                           <div className="rounded-lg bg-white px-2.5 py-1 text-center text-slate-900 shadow-sm">
                             <span className="block text-[9px] font-bold leading-none text-[#f05537]">
                               {dateParts.month}
@@ -601,7 +712,7 @@ export function EventsPage() {
                               {dateParts.day}
                             </span>
                           </div>
-                          <span className="rounded-md bg-black/25 px-2 py-0.5 font-mono text-[11px] text-white/90">
+                          <span className="rounded-md bg-black/55 px-2 py-0.5 font-mono text-[11px] text-white/95 backdrop-blur">
                             {event.code}
                           </span>
                         </div>
@@ -697,7 +808,7 @@ export function EventsPage() {
         ) : null}
       </section>
 
-      {/* Popular Venues & Organizers Spotlight (AllEvents style) */}
+      {/* Popular Venues & Organizers Spotlight with Thumbnails */}
       <section aria-label="Popular venues" className="space-y-3">
         <div className="flex items-center justify-between">
           <div>
@@ -732,15 +843,17 @@ export function EventsPage() {
                   setVenue(active ? "" : v.name);
                   setPage(1);
                 }}
-                className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                className={`flex items-center gap-3 overflow-hidden rounded-xl border p-2.5 text-left transition-all ${
                   active
                     ? "border-[#f05537] bg-[#fff1ee] dark:bg-orange-950/40"
                     : "border-slate-200 bg-white hover:border-[#f05537]/50 dark:border-slate-800 dark:bg-slate-900"
                 }`}
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[#f05537] dark:bg-slate-800">
-                  <Building2 className="h-5 w-5" />
-                </div>
+                <img
+                  src={v.image}
+                  alt={v.name}
+                  className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
                     {v.name}

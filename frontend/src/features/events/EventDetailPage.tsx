@@ -24,6 +24,7 @@ import { ApiError } from "../../lib/api/client";
 import type { RazorpayOrderResponse } from "../../lib/api/types";
 import { CATEGORY_THEMES } from "../../lib/categoryTheme";
 import { formatEventDate } from "../../lib/date";
+import { getEventCoverImage } from "../../lib/eventMedia";
 import { formatCurrency, multiplyMoney } from "../../lib/money";
 import { useAuth } from "../auth/useAuth";
 import { RazorpayCheckoutModal } from "../payments/RazorpayCheckoutModal";
@@ -234,27 +235,35 @@ export function EventDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
-          <div className={`bg-gradient-to-r ${theme.gradient} p-6 text-white sm:p-8`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur">
-                <CategoryIcon className="h-3.5 w-3.5" />
-                {event.category}
-              </span>
-              <span className="rounded-full bg-black/20 px-3 py-1 font-mono text-xs backdrop-blur">
-                {event.code}
-              </span>
-              {isStarted ? (
-                <Badge tone="neutral">Started</Badge>
-              ) : isSoldOut ? (
-                <Badge tone="danger">Sold out</Badge>
-              ) : (
-                <Badge tone="success">Available</Badge>
-              )}
-            </div>
+          <div className="relative h-56 overflow-hidden bg-slate-900 text-white sm:h-64">
+            <img
+              src={getEventCoverImage(event)}
+              alt={event.name}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/55 to-black/25" />
+            <div className="absolute inset-0 flex flex-col justify-between p-6 sm:p-8">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/45 px-3 py-1 text-xs font-semibold backdrop-blur">
+                  <CategoryIcon className="h-3.5 w-3.5" />
+                  {event.category}
+                </span>
+                <span className="rounded-full bg-black/45 px-3 py-1 font-mono text-xs backdrop-blur">
+                  {event.code}
+                </span>
+                {isStarted ? (
+                  <Badge tone="neutral">Started</Badge>
+                ) : isSoldOut ? (
+                  <Badge tone="danger">Sold out</Badge>
+                ) : (
+                  <Badge tone="success">Available</Badge>
+                )}
+              </div>
 
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
-              {event.name}
-            </h1>
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+                {event.name}
+              </h1>
+            </div>
           </div>
 
           <div className="space-y-6 p-6 sm:p-8">

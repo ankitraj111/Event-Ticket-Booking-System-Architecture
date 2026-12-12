@@ -13,6 +13,7 @@ import { useToast } from "../../components/ui/useToast";
 import { ApiError } from "../../lib/api/client";
 import type { BookingItem } from "../../lib/api/types";
 import { formatEventDate, isFutureDate } from "../../lib/date";
+import { getCoverImageByKeywords } from "../../lib/eventMedia";
 import { formatCurrency } from "../../lib/money";
 import { cancelBooking, listMyBookings } from "./api";
 
@@ -167,6 +168,13 @@ export function BookingsPage() {
                   transition={{ duration: 0.18, delay: Math.min(index * 0.03, 0.15) }}
                   className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:flex-row dark:border-slate-800 dark:bg-slate-900"
                 >
+                  <div className="relative h-36 w-full shrink-0 overflow-hidden bg-slate-900 sm:h-auto sm:w-44">
+                    <img
+                      src={getCoverImageByKeywords(`${booking.event_name} ${booking.event_code}`)}
+                      alt={booking.event_name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
                   <div className="flex-1 space-y-2 p-5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
