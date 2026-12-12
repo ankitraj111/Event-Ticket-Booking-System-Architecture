@@ -29,6 +29,7 @@ class BookingResponse(BaseModel):
     status: BookingStatus
     booked_at: datetime
     cancelled_at: datetime | None
+    hold_expires_at: datetime | None = None
 
     @classmethod
     def from_domain(cls, item: BookingWithEvent) -> "BookingResponse":
@@ -46,6 +47,7 @@ class BookingResponse(BaseModel):
             status=item.booking.status,
             booked_at=item.booking.booked_at,
             cancelled_at=item.booking.cancelled_at,
+            hold_expires_at=item.booking.hold_expires_at,
         )
 
 

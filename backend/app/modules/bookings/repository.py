@@ -31,6 +31,7 @@ def _to_domain(row: BookingModel, event_row: EventModel) -> BookingWithEvent:
         status=row.status,
         booked_at=row.booked_at,
         cancelled_at=row.cancelled_at,
+        hold_expires_at=row.hold_expires_at,
     )
     summary = BookingEventSummary(
         code=event_row.code,
@@ -52,7 +53,7 @@ class SqlAlchemyEventBookingChecker:
             select(BookingModel.id)
             .where(
                 BookingModel.event_id == event_id,
-                BookingModel.status == BookingStatus.CONFIRMED,
+                BookingModel.status.in_([BookingStatus.CONFIRMED, BookingStatus.PENDING_PAYMENT]),
             )
             .limit(1)
         )

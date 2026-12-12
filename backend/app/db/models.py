@@ -22,6 +22,7 @@ from app.db.base import Base
 from app.modules.auth.domain import UserRole
 from app.modules.bookings.domain import BookingStatus
 from app.modules.events.domain import EventCategory
+from app.modules.payments.domain import PaymentProvider, PaymentStatus
 
 
 class UTCDateTime(TypeDecorator[datetime]):
@@ -139,5 +140,53 @@ class BookingModel(Base):
     )
     booked_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    hold_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
 
     event: Mapped[EventModel] = relationship()
+
+
+class PaymentModel(Base):
+    """ORM model for the payments table."""
+
+    __tablename__ = "payments"
+    __table_args__ = (
+        Index("ix_payments_user_id", "user_id"),
+        Index(
+            "ix_payments_user_idempotency",
+            "user_id",
+            "idempotency_key",
+            unique=True,
+            sqlite_where=text("idempotency_key IS NOT NULL"),
+            postgresql_where=text("idempotency_key IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    booking_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("bookings.id", ondelete="RESTRICT"),
+        nullable=False,
+        unique=True,
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    provider: Mapped[PaymentProvider] = mapped_column(
+        Enum(PaymentProvider, name="payment_provider", native_enum=True),
+        nullable=False,
+    )
+    provider_order_id: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    provider_payment_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    provider_signature: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[PaymentStatus] = mapped_column(
+        Enum(PaymentStatus, name="payment_status", native_enum=True),
+        nullable=False,
+        default=PaymentStatus.CREATED,
+    )
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
