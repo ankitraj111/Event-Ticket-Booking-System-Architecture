@@ -22,9 +22,9 @@ export function multiplyMoney(unitPrice: string, quantity: number): string {
 
 export function formatCurrency(amount: string): string {
   const cents = parseCents(amount);
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "USD",
+    currency: "INR",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(cents / 100);

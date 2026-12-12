@@ -198,7 +198,7 @@ export function EventsPage() {
               min="0"
               step="0.01"
               aria-label="Minimum price"
-              placeholder="Min price ($)"
+              placeholder="Min price (₹)"
               value={minPrice}
               onChange={(e) => {
                 setMinPrice(e.target.value);
@@ -211,7 +211,7 @@ export function EventsPage() {
               min="0"
               step="0.01"
               aria-label="Maximum price"
-              placeholder="Max price ($)"
+              placeholder="Max price (₹)"
               value={maxPrice}
               onChange={(e) => {
                 setMaxPrice(e.target.value);

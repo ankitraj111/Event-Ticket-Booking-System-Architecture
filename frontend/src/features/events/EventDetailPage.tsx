@@ -387,7 +387,7 @@ export function EventDetailPage() {
             </div>
             <div className="flex justify-between text-slate-600 dark:text-slate-400">
               <span>Convenience fee</span>
-              <span className="font-medium text-emerald-600">$0.00</span>
+              <span className="font-medium text-emerald-600">{formatCurrency("0.00")}</span>
             </div>
             <div className="flex items-center justify-between border-t border-dashed border-slate-200 pt-2 dark:border-slate-700">
               <span className="font-semibold text-slate-900 dark:text-white">Total Price</span>

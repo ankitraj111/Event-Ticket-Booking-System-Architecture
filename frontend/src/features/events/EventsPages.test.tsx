@@ -169,7 +169,7 @@ describe("Events and Razorpay Booking flow", () => {
 
     expect(await screen.findByText(/10 of 100 seats remaining/i)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /increase tickets/i }));
-    expect(screen.getByTestId("live-total-price")).toHaveTextContent("$90.00");
+    expect(screen.getByTestId("live-total-price")).toHaveTextContent("₹90.00");
 
     await user.click(screen.getByRole("button", { name: /book tickets/i }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();

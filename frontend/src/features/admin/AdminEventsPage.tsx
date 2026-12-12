@@ -591,7 +591,7 @@ export function AdminEventsPage() {
 
             <div>
               <label htmlFor="ev-price" className="block text-sm font-medium">
-                Ticket Price ($)
+                Ticket Price (₹)
               </label>
               <input
                 id="ev-price"
