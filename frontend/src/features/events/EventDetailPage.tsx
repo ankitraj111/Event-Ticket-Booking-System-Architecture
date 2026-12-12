@@ -452,7 +452,7 @@ export function EventDetailPage() {
 
           <div className="mt-6" title={disabledReason}>
             <Button
-              className="w-full bg-gradient-to-r from-rose-600 to-orange-500 text-white hover:opacity-95 focus-visible:ring-rose-500"
+              className="w-full bg-[#f05537] text-white hover:bg-[#d94429] focus-visible:ring-[#f05537]"
               size="lg"
               disabled={!canBook}
               isLoading={createOrderMutation.isPending}
