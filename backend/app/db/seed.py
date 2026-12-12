@@ -43,6 +43,33 @@ def seed_admin(
     return repo.create(admin)
 
 
+def seed_demo_user(
+    session: Session,
+    *,
+    hasher: PasswordHasher | None = None,
+    clock: Clock | None = None,
+) -> User:
+    """Create a standard demo USER account idempotently for preview/testing."""
+    pw_hasher = hasher or Argon2PasswordHasher()
+    clk = clock or SystemClock()
+    repo = SqlAlchemyUserRepository(session)
+
+    demo_email = "demo@example.com"
+    existing = repo.get_by_email(demo_email)
+    if existing is not None:
+        return existing
+
+    demo = User(
+        id=uuid4(),
+        name="Demo User",
+        email=demo_email,
+        password_hash=pw_hasher.hash("Password123!"),
+        role=UserRole.USER,
+        created_at=clk.now(),
+    )
+    return repo.create(demo)
+
+
 def seed_sample_events(session: Session, *, clock: Clock | None = None) -> list[Event]:
     """Create sample upcoming events idempotently."""
     clk = clock or SystemClock()
@@ -114,8 +141,13 @@ def main() -> None:
     session_factory = get_session_factory()
     with session_factory() as session:
         admin = seed_admin(session)
+        demo_user = seed_demo_user(session)
         events = seed_sample_events(session)
-        print(f"Seeded admin user: {admin.email} ({admin.role}), {len(events)} sample events")
+        print(
+            f"Seeded admin: {admin.email} ({admin.role}), "
+            f"demo user: {demo_user.email} ({demo_user.role}), "
+            f"{len(events)} sample events"
+        )
 
 
 if __name__ == "__main__":

@@ -29,6 +29,7 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -111,6 +112,50 @@ export function LoginPage() {
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Discover upcoming events and manage your bookings.
           </p>
+
+          <div className="mt-4 space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/40">
+            <p className="font-semibold uppercase tracking-wide text-indigo-800 dark:text-indigo-200">
+              Demo Credentials
+            </p>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-2 dark:bg-slate-900/70">
+              <div className="min-w-0">
+                <p className="font-medium text-slate-800 dark:text-slate-100">User Account</p>
+                <p className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  demo@example.com / Password123!
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setValue("email", "demo@example.com", { shouldValidate: true });
+                  setValue("password", "Password123!", { shouldValidate: true });
+                }}
+              >
+                Fill User
+              </Button>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-white/80 px-2.5 py-2 dark:bg-slate-900/70">
+              <div className="min-w-0">
+                <p className="font-medium text-slate-800 dark:text-slate-100">Admin Account</p>
+                <p className="truncate font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  admin@example.com / ChangeMe123!
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setValue("email", "admin@example.com", { shouldValidate: true });
+                  setValue("password", "ChangeMe123!", { shouldValidate: true });
+                }}
+              >
+                Fill Admin
+              </Button>
+            </div>
+          </div>
 
           {serverError ? (
             <div className="mt-4">

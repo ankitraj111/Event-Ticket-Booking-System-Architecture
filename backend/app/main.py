@@ -11,7 +11,7 @@ from app.core.errors import AppError, register_exception_handlers
 from app.core.logging import RequestLoggingMiddleware, configure_logging
 from app.core.metrics import MetricsRegistry
 from app.db.base import Base
-from app.db.seed import seed_admin, seed_sample_events
+from app.db.seed import seed_admin, seed_demo_user, seed_sample_events
 from app.db.session import create_db_engine, get_session_factory
 from app.modules.auth.router import router as auth_router
 from app.modules.bookings.router import router as bookings_router
@@ -41,6 +41,7 @@ def _bootstrap_sqlite_dev_db(settings: Settings) -> None:
     session_factory = get_session_factory(settings.database_url)
     with session_factory() as session:
         seed_admin(session, settings=settings)
+        seed_demo_user(session)
         seed_sample_events(session)
 
 

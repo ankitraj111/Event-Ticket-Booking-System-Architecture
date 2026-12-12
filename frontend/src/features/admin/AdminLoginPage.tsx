@@ -79,24 +79,23 @@ export function AdminLoginPage() {
           Manage event catalogue, pricing, and seat capacity.
         </p>
 
-        {import.meta.env.DEV ? (
-          <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-indigo-900/60 bg-indigo-950/40 px-3 py-2.5 text-xs text-indigo-200">
-            <div>
-              <p className="font-semibold">Local Dev Admin</p>
-              <p className="font-mono text-indigo-300">admin@example.com / ChangeMe123!</p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setValue("email", "admin@example.com");
-                setValue("password", "ChangeMe123!");
-              }}
-            >
-              Fill
-            </Button>
+        <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-indigo-900/60 bg-indigo-950/40 px-3 py-2.5 text-xs text-indigo-200">
+          <div>
+            <p className="font-semibold">Demo Admin Account</p>
+            <p className="font-mono text-indigo-300">admin@example.com / ChangeMe123!</p>
           </div>
-        ) : null}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setValue("email", "admin@example.com", { shouldValidate: true });
+              setValue("password", "ChangeMe123!", { shouldValidate: true });
+            }}
+          >
+            Fill
+          </Button>
+        </div>
 
         {serverError ? (
           <div className="mt-4">
