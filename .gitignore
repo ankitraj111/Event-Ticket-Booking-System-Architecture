@@ -36,3 +36,5 @@ frontend/test-results/
 
 # Vercel local state
 .vercel
+.env*
+!.env.example
