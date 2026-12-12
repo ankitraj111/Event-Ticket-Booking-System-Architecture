@@ -7,6 +7,7 @@ dependencies = [
     "alembic>=1.14.0",
     "email-validator>=2.2.0",
     "fastapi>=0.115.0",
+    "httpx>=0.28.0",
     "psycopg[binary]>=3.2.3",
     "pwdlib[argon2]>=0.2.1",
     "pydantic>=2.10.0",
@@ -18,7 +19,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.0",
     "mypy>=1.13.0",
     "pip-audit>=2.7.3",
     "pytest>=8.3.0",
