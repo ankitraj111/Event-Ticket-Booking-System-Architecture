@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 from app.core.config import Settings
 from app.main import create_app
 from fastapi.testclient import TestClient
@@ -50,3 +51,13 @@ def test_sqlite_dev_bootstrap_seeds_and_supports_full_booking_flow(tmp_path: Pat
     cancel_resp = client.post(f"/api/bookings/{booking_id}/cancel", headers=headers)
     assert cancel_resp.status_code == 200
     assert cancel_resp.json()["status"] == "CANCELLED"
+
+
+def test_settings_parses_comma_separated_cors_and_normalizes_postgres_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@db.neon.tech/neondb?sslmode=require")
+    monkeypatch.setenv("CORS_ORIGINS", "https://stagepass-booking.vercel.app,http://localhost:5173")
+    cfg = Settings()
+    assert cfg.database_url == "postgresql+psycopg://user:pass@db.neon.tech/neondb?sslmode=require"
+    assert cfg.cors_origins == ["https://stagepass-booking.vercel.app", "http://localhost:5173"]
