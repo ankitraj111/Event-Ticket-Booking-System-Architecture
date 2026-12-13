@@ -83,7 +83,7 @@ export function Layout({ children }: { children: ReactNode }) {
               className="flex shrink-0 items-center gap-2.5"
             >
               <img
-                src="/logo.jpg"
+                src="/logo.svg"
                 alt="StagePass"
                 className="h-9 w-9 rounded-xl object-cover shadow-sm"
               />
@@ -263,7 +263,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div>
             <div className="flex items-center gap-2 font-['Poppins',sans-serif] font-extrabold text-white">
               <img
-                src="/logo.jpg"
+                src="/logo.svg"
                 alt="StagePass"
                 className="h-8 w-8 rounded-xl object-cover"
               />

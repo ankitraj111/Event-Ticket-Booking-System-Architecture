@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="stagepass-grad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF5A36" />
+      <stop offset="55%" stop-color="#E83E6B" />
+      <stop offset="100%" stop-color="#6D28D9" />
+    </linearGradient>
+    <linearGradient id="stagepass-shine" x1="12" y1="8" x2="48" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#stagepass-grad)" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#stagepass-shine)" stroke-width="1.5" />
+  <!-- Sleek geometric ticket + stage spotlight mark -->
+  <path
+    d="M17 24.5C17 21.4624 19.4624 19 22.5 19H41.5C44.5376 19 47 21.4624 47 24.5V27.4C44.8461 27.958 43.25 29.8952 43.25 32C43.25 34.1048 44.8461 36.042 47 36.6V39.5C47 42.5376 44.5376 45 41.5 45H22.5C19.4624 45 17 42.5376 17 39.5V36.6C19.1539 36.042 20.75 34.1048 20.75 32C20.75 29.8952 19.1539 27.958 17 27.4V24.5Z"
+    fill="#FFFFFF"
+  />
+  <!-- Minimalist stage/play emblem inside ticket -->
+  <path
+    d="M28.5 26.8L37.5 32L28.5 37.2V26.8Z"
+    fill="url(#stagepass-grad)"
+  />
+</svg>
