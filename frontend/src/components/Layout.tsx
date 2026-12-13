@@ -75,7 +75,7 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-[#f8f9fa] text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5">
+        <div className="flex w-full items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10 xl:px-12">
           <div className="flex items-center gap-3">
             <Link
               to="/"
@@ -256,10 +256,10 @@ export function Layout({ children }: { children: ReactNode }) {
         ) : null}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:py-8">{children}</main>
+      <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 xl:px-12">{children}</main>
 
       <footer className="mt-14 bg-slate-900 text-slate-300">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid w-full gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-10 xl:px-12">
           <div>
             <div className="flex items-center gap-2 font-['Poppins',sans-serif] font-extrabold text-white">
               <img

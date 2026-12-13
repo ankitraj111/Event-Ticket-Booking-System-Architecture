@@ -22,7 +22,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/95 text-white shadow-md backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5">
+        <div className="flex w-full items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10 xl:px-12">
           <div className="flex items-center gap-3">
             <Link to="/admin/events" className="flex items-center gap-2.5 font-bold text-white">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600/30 text-indigo-400 ring-1 ring-indigo-500/40">
@@ -85,7 +85,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-10 xl:px-12">{children}</main>
     </div>
   );
 }
