@@ -431,32 +431,55 @@ export function EventsPage() {
           </p>
         </div>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {citiesByCountry.map(([country, cityList]) => (
-            <div
-              key={country}
-              className="rounded-2xl border border-slate-100 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
-            >
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {country}
-              </h3>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {cityList.map((item) => (
-                  <Link
-                    key={item.slug}
-                    to={`/${item.slug}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:border-[#f05537] hover:text-[#f05537] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                  >
-                    <MapPin className="h-3 w-3 text-[#f05537]" />
-                    {item.city}
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800">
-                      {item.count}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {citiesByCountry.flatMap(([country, cityList]) =>
+            cityList.map((item) => {
+              const cityImageMap: Record<string, string> = {
+                mumbai: "/images/party.jpg",
+                delhi: "/images/concert.jpg",
+                bangalore: "/images/conference.jpg",
+                ahmedabad: "/images/food.jpg",
+                "new-york": "/images/comedy.jpg",
+                london: "/images/theatre.jpg",
+                dubai: "/images/other.jpg",
+                singapore: "/images/art.jpg",
+                sydney: "/images/sports.jpg",
+                berlin: "/images/party.jpg",
+                paris: "/images/workshop.jpg",
+                toronto: "/images/kids.jpg",
+              };
+              const cityImg = cityImageMap[item.slug] ?? "/images/concert.jpg";
+              return (
+                <Link
+                  key={item.slug}
+                  to={`/${item.slug}`}
+                  className="group relative flex h-36 overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#f05537] hover:shadow-md dark:border-slate-800"
+                >
+                  <img
+                    src={cityImg}
+                    alt={`${item.city}, ${country}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-4 text-white">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-orange-300">
+                        {country}
+                      </p>
+                      <h3 className="flex items-center gap-1 font-['Poppins',sans-serif] text-base font-extrabold">
+                        <MapPin className="h-3.5 w-3.5 text-[#f05537]" />
+                        {item.city}
+                      </h3>
+                    </div>
+                    <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur-sm">
+                      {item.count} events
                     </span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
+                  </div>
+                </Link>
+              );
+            }),
+          )}
         </div>
       </section>
 
