@@ -91,6 +91,9 @@ export function EventDetailPage() {
     setInterestedDelta(0);
     if (event) {
       document.title = `${event.name} | StagePass`;
+      if (!isFreePrice(event.ticket_price)) {
+        void loadRazorpayScript();
+      }
     }
   }, [event]);
 
