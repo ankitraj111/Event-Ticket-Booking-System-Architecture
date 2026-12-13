@@ -41,6 +41,17 @@ class EventService:
         starts_at: datetime,
         ticket_price: Decimal,
         total_seats: int,
+        city: str = "Mumbai",
+        country: str = "India",
+        latitude: float = 19.0760,
+        longitude: float = 72.8777,
+        description: str = "",
+        event_type: str = "",
+        tags: str = "",
+        banner_url: str = "",
+        organizer_name: str = "StagePass Live",
+        interested_count: int = 120,
+        currency: str = "INR",
     ) -> Event:
         """Create a new event with BR1 code uniqueness and initial capacity."""
         normalized_code = code.strip()
@@ -60,6 +71,17 @@ class EventService:
             seats_available=total_seats,
             created_at=now,
             updated_at=now,
+            city=city.strip() or "Mumbai",
+            country=country.strip() or "India",
+            latitude=latitude,
+            longitude=longitude,
+            description=description.strip(),
+            event_type=event_type.strip(),
+            tags=tags.strip(),
+            banner_url=banner_url.strip(),
+            organizer_name=organizer_name.strip() or "StagePass Live",
+            interested_count=interested_count,
+            currency=currency.strip().upper() or "INR",
         )
         return self._events.create(event)
 
@@ -93,6 +115,16 @@ class EventService:
         starts_at: datetime,
         ticket_price: Decimal,
         total_seats: int,
+        city: str | None = None,
+        country: str | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        description: str | None = None,
+        event_type: str | None = None,
+        tags: str | None = None,
+        banner_url: str | None = None,
+        organizer_name: str | None = None,
+        currency: str | None = None,
     ) -> Event:
         """Update an event while enforcing BR1 code uniqueness and sold-seat capacity."""
         existing = self.get_event(event_id)
@@ -117,6 +149,18 @@ class EventService:
             ticket_price=ticket_price.quantize(Decimal("0.01")),
             total_seats=total_seats,
             seats_available=new_available,
+            city=city.strip() if city is not None else existing.city,
+            country=country.strip() if country is not None else existing.country,
+            latitude=latitude if latitude is not None else existing.latitude,
+            longitude=longitude if longitude is not None else existing.longitude,
+            description=description.strip() if description is not None else existing.description,
+            event_type=event_type.strip() if event_type is not None else existing.event_type,
+            tags=tags.strip() if tags is not None else existing.tags,
+            banner_url=banner_url.strip() if banner_url is not None else existing.banner_url,
+            organizer_name=(
+                organizer_name.strip() if organizer_name is not None else existing.organizer_name
+            ),
+            currency=currency.strip().upper() if currency is not None else existing.currency,
             updated_at=self._clock.now(),
         )
         return self._events.update(updated)

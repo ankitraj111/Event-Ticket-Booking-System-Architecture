@@ -6,11 +6,13 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Integer,
     Numeric,
     String,
+    Text,
     TypeDecorator,
     Uuid,
     text,
@@ -78,6 +80,8 @@ class EventModel(Base):
         Index("ix_events_code_lower", text("lower(code)"), unique=True),
         Index("ix_events_starts_at", "starts_at"),
         Index("ix_events_category_starts_at", "category", "starts_at"),
+        Index("ix_events_city_starts_at", text("lower(city)"), "starts_at"),
+        Index("ix_events_interested_count", text("interested_count DESC")),
         Index("ix_events_ticket_price", "ticket_price"),
         Index(
             "ix_events_name_trgm",
@@ -105,6 +109,19 @@ class EventModel(Base):
     ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     total_seats: Mapped[int] = mapped_column(Integer, nullable=False)
     seats_available: Mapped[int] = mapped_column(Integer, nullable=False)
+    city: Mapped[str] = mapped_column(String(100), nullable=False, default="Mumbai")
+    country: Mapped[str] = mapped_column(String(100), nullable=False, default="India")
+    latitude: Mapped[float] = mapped_column(Float, nullable=False, default=19.0760)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False, default=72.8777)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    event_type: Mapped[str] = mapped_column(String(60), nullable=False, default="")
+    tags: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    banner_url: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    organizer_name: Mapped[str] = mapped_column(
+        String(120), nullable=False, default="StagePass Live"
+    )
+    interested_count: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False, default="INR")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
 

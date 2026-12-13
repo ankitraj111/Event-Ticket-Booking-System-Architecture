@@ -110,6 +110,16 @@ def create_event(
         starts_at=payload.starts_at,
         ticket_price=payload.ticket_price,
         total_seats=payload.total_seats,
+        city=payload.city,
+        country=payload.country,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        description=payload.description,
+        event_type=payload.event_type,
+        tags=payload.tags,
+        banner_url=payload.banner_url,
+        organizer_name=payload.organizer_name,
+        currency=payload.currency,
     )
     return EventResponse.from_domain(event, now=clock.now())
 
@@ -132,6 +142,16 @@ def update_event(
         starts_at=payload.starts_at,
         ticket_price=payload.ticket_price,
         total_seats=payload.total_seats,
+        city=payload.city,
+        country=payload.country,
+        latitude=payload.latitude,
+        longitude=payload.longitude,
+        description=payload.description,
+        event_type=payload.event_type,
+        tags=payload.tags,
+        banner_url=payload.banner_url,
+        organizer_name=payload.organizer_name,
+        currency=payload.currency,
     )
     return EventResponse.from_domain(event, now=clock.now())
 

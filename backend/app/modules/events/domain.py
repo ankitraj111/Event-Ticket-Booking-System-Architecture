@@ -31,6 +31,7 @@ class EventSortField(StrEnum):
 
     DATE = "date"
     PRICE = "price"
+    POPULAR = "popular"
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +49,17 @@ class Event:
     seats_available: int
     created_at: datetime
     updated_at: datetime
+    city: str = "Mumbai"
+    country: str = "India"
+    latitude: float = 19.0760
+    longitude: float = 72.8777
+    description: str = ""
+    event_type: str = ""
+    tags: str = ""
+    banner_url: str = ""
+    organizer_name: str = "StagePass Live"
+    interested_count: int = 120
+    currency: str = "INR"
 
 
 def compute_status_hint(event: Event, *, now: datetime) -> EventStatusHint:

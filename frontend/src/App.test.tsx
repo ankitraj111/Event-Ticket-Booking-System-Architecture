@@ -4,11 +4,24 @@ import { MemoryRouter } from "react-router-dom";
 import App from "./App";
 
 describe("App", () => {
-  it("redirects unauthenticated visitors to sign in", () => {
-    const queryClient = new QueryClient();
+  it("renders public global discovery home and protects /bookings for unauthenticated visitors", () => {
+    const homeClient = new QueryClient();
     render(
-      <QueryClientProvider client={queryClient}>
+      <QueryClientProvider client={homeClient}>
         <MemoryRouter initialEntries={["/"]}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(
+      screen.getByRole("heading", { name: /live\. don't just exist\./i })
+    ).toBeInTheDocument();
+
+    const bookingsClient = new QueryClient();
+    render(
+      <QueryClientProvider client={bookingsClient}>
+        <MemoryRouter initialEntries={["/bookings"]}>
           <App />
         </MemoryRouter>
       </QueryClientProvider>

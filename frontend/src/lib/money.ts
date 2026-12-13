@@ -20,12 +20,32 @@ export function multiplyMoney(unitPrice: string, quantity: number): string {
   return formatCents(cents * quantity);
 }
 
-export function formatCurrency(amount: string): string {
+const CURRENCY_LOCALE: Record<string, string> = {
+  INR: "en-IN",
+  USD: "en-US",
+  GBP: "en-GB",
+  AED: "en-AE",
+};
+
+export function formatCurrency(amount: string, currency = "INR"): string {
+  const code = (currency || "INR").toUpperCase();
+  const locale = CURRENCY_LOCALE[code] ?? "en-IN";
   const cents = parseCents(amount);
-  return new Intl.NumberFormat("en-IN", {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency: "INR",
+    currency: code,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(cents / 100);
+}
+
+export function isFreePrice(amount: string): boolean {
+  return parseCents(amount) === 0;
+}
+
+export function formatTicketPriceLabel(amount: string, currency = "INR"): string {
+  if (isFreePrice(amount)) {
+    return "Free";
+  }
+  return formatCurrency(amount, currency);
 }

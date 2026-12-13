@@ -10,6 +10,8 @@ import { LoginPage } from "./features/auth/LoginPage";
 import { AdminRoute, ProtectedRoute } from "./features/auth/ProtectedRoute";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { BookingsPage } from "./features/bookings/BookingsPage";
+import { CityProvider } from "./features/events/CityContext";
+import { CityEventsPage } from "./features/events/CityEventsPage";
 import { EventDetailPage } from "./features/events/EventDetailPage";
 import { EventsPage } from "./features/events/EventsPage";
 
@@ -33,33 +35,36 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AuthProvider>
-        <ToastProvider>
-          <Routes>
-            {/* User Auth */}
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
+        <CityProvider>
+          <ToastProvider>
+            <Routes>
+              {/* Auth */}
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
 
-            {/* Dedicated Admin Portal */}
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route element={<AdminRoute />}>
-              <Route element={<AdminShell />}>
-                <Route path="/admin" element={<Navigate to="/admin/events" replace />} />
-                <Route path="/admin/events" element={<AdminEventsPage />} />
+              {/* Dedicated Admin Portal */}
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route element={<AdminRoute />}>
+                <Route element={<AdminShell />}>
+                  <Route path="/admin" element={<Navigate to="/admin/events" replace />} />
+                  <Route path="/admin/events" element={<AdminEventsPage />} />
+                </Route>
               </Route>
-            </Route>
 
-            {/* User Portal */}
-            <Route element={<ProtectedRoute />}>
+              {/* Public Discovery & Protected Bookings */}
               <Route element={<AppShell />}>
                 <Route path="/" element={<EventsPage />} />
                 <Route path="/events/:id" element={<EventDetailPage />} />
-                <Route path="/bookings" element={<BookingsPage />} />
+                <Route element={<ProtectedRoute />}>
+                  <Route path="/bookings" element={<BookingsPage />} />
+                </Route>
+                <Route path="/:city" element={<CityEventsPage />} />
               </Route>
-            </Route>
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </ToastProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </ToastProvider>
+        </CityProvider>
       </AuthProvider>
     </MotionConfig>
   );

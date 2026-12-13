@@ -10,7 +10,7 @@ from app.main import create_app
 from fastapi.testclient import TestClient
 
 
-def _make_sqlite_client(tmp_path: Path) -> tuple[TestClient, dict[str, str], str]:
+def _make_sqlite_client(tmp_path: Path) -> tuple[TestClient, dict[str, str], str, Decimal]:
     db_file = tmp_path / "pay_api.db"
     settings = Settings(
         database_url=f"sqlite+pysqlite:///{db_file}",
@@ -33,11 +33,12 @@ def _make_sqlite_client(tmp_path: Path) -> tuple[TestClient, dict[str, str], str
     headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     events = client.get("/api/events", headers=headers).json()["items"]
     event_id = events[0]["id"]
-    return client, headers, event_id
+    unit_price = Decimal(events[0]["ticket_price"])
+    return client, headers, event_id, unit_price
 
 
 def test_razorpay_checkout_verify_and_cancel_api_flow(tmp_path: Path) -> None:
-    client, headers, event_id = _make_sqlite_client(tmp_path)
+    client, headers, event_id, unit_price = _make_sqlite_client(tmp_path)
 
     assert (
         client.post(
@@ -57,7 +58,7 @@ def test_razorpay_checkout_verify_and_cancel_api_flow(tmp_path: Path) -> None:
     order_data = order1.json()
     assert order_data["mode"] == "simulated"
     assert order_data["currency"] == "INR"
-    assert order_data["amount_minor"] == 9000
+    assert order_data["amount_minor"] == int(unit_price * 200)
 
     # Same Idempotency-Key returns same order without holding extra seats
     order2 = client.post(
@@ -120,7 +121,7 @@ def test_razorpay_checkout_verify_and_cancel_api_flow(tmp_path: Path) -> None:
 
 
 def test_razorpay_webhook_verifies_signature_and_confirms_booking(tmp_path: Path) -> None:
-    client, headers, event_id = _make_sqlite_client(tmp_path)
+    client, headers, event_id, unit_price = _make_sqlite_client(tmp_path)
     order = client.post(
         "/api/payments/razorpay/create-order",
         headers=headers,
@@ -148,7 +149,7 @@ def test_razorpay_webhook_verifies_signature_and_confirms_booking(tmp_path: Path
 
     my_bookings = client.get("/api/bookings/me", headers=headers).json()["items"]
     assert my_bookings[0]["status"] == "CONFIRMED"
-    assert Decimal(my_bookings[0]["total_price"]) == Decimal("45.00")
+    assert Decimal(my_bookings[0]["total_price"]) == unit_price
     assert datetime.now(UTC) - timedelta(minutes=1) < datetime.fromisoformat(
         my_bookings[0]["booked_at"]
     )

@@ -37,8 +37,28 @@ def test_sqlite_dev_bootstrap_seeds_and_supports_full_booking_flow(tmp_path: Pat
 
     events_resp = client.get("/api/events", headers=headers)
     assert events_resp.status_code == 200
-    assert events_resp.json()["total"] == 4
+    assert events_resp.json()["total"] == 60
     first_event_id = events_resp.json()["items"][0]["id"]
+
+    # Public discovery APIs work without authentication
+    cities_resp = client.get("/api/public/events/cities")
+    assert cities_resp.status_code == 200
+    assert len(cities_resp.json()) == 12
+
+    london_resp = client.get("/api/public/events?city=London")
+    assert london_resp.status_code == 200
+    assert london_resp.json()["total"] == 5
+
+    detail_resp = client.get(f"/api/public/events/{first_event_id}")
+    assert detail_resp.status_code == 200
+    initial_interested = detail_resp.json()["event"]["interested_count"]
+
+    interest_resp = client.post(
+        f"/api/public/events/{first_event_id}/interest",
+        json={"delta": 1},
+    )
+    assert interest_resp.status_code == 200
+    assert interest_resp.json()["interested_count"] == initial_interested + 1
 
     book_resp = client.post(
         f"/api/events/{first_event_id}/book",

@@ -5,6 +5,7 @@ import { Route, Routes } from "react-router-dom";
 import type { EventItem } from "../../lib/api/types";
 import { renderWithProviders, seedTestAuthSession } from "../../test/renderWithProviders";
 import { server } from "../../test/server";
+import { CityEventsPage } from "./CityEventsPage";
 import { EventDetailPage } from "./EventDetailPage";
 import { EventsPage } from "./EventsPage";
 
@@ -22,7 +23,12 @@ function makeEvent(overrides: Partial<EventItem> = {}): EventItem {
     code: "JAZZ-1",
     name: "Midnight Jazz",
     venue: "Blue Note",
+    city: "Mumbai",
+    country: "India",
+    currency: "INR",
     category: "CONCERT",
+    event_type: "Music",
+    interested_count: 526,
     starts_at: "2027-01-15T19:00:00Z",
     ticket_price: "45.00",
     total_seats: 100,
@@ -39,27 +45,44 @@ describe("Events and Razorpay Booking flow", () => {
     seedTestAuthSession(BASE_USER);
   });
 
-  it("renders events list and filters via search endpoint", async () => {
+  it("renders public trending events list and filters via search endpoint", async () => {
     server.use(
-      http.get("*/api/events", () =>
-        HttpResponse.json({
-          items: [makeEvent()],
-          total: 1,
-          page: 1,
-          page_size: 9,
-        })
+      http.get("*/api/public/events/cities", () =>
+        HttpResponse.json([
+          {
+            city: "Mumbai",
+            country: "India",
+            slug: "mumbai",
+            latitude: 19.076,
+            longitude: 72.8777,
+            event_count: 5,
+          },
+        ])
       ),
-      http.get("*/api/events/search", ({ request }) => {
+      http.get("*/api/public/events", ({ request }) => {
         const url = new URL(request.url);
         if (url.searchParams.get("q") === "summit") {
           return HttpResponse.json({
-            items: [makeEvent({ id: "e2", code: "CONF-1", name: "Tech Summit", category: "CONFERENCE" })],
+            items: [
+              makeEvent({
+                id: "e2",
+                code: "CONF-1",
+                name: "Tech Summit",
+                category: "CONFERENCE",
+                event_type: "Tech Meetups",
+              }),
+            ],
             total: 1,
             page: 1,
             page_size: 9,
           });
         }
-        return HttpResponse.json({ items: [], total: 0, page: 1, page_size: 9 });
+        return HttpResponse.json({
+          items: [makeEvent()],
+          total: 1,
+          page: 1,
+          page_size: 9,
+        });
       })
     );
 
@@ -71,6 +94,7 @@ describe("Events and Razorpay Booking flow", () => {
     );
 
     expect(await screen.findByText("Midnight Jazz")).toBeInTheDocument();
+    expect(screen.getByText(/526/i)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/search by event name/i), "summit");
     expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
@@ -78,11 +102,17 @@ describe("Events and Razorpay Booking flow", () => {
 
   it("disables Book button when event is SOLD_OUT or STARTED", async () => {
     server.use(
-      http.get("*/api/events/sold-out-id", () =>
-        HttpResponse.json(makeEvent({ id: "sold-out-id", seats_available: 0, status_hint: "SOLD_OUT" }))
+      http.get("*/api/public/events/sold-out-id", () =>
+        HttpResponse.json({
+          event: makeEvent({ id: "sold-out-id", seats_available: 0, status_hint: "SOLD_OUT" }),
+          similar_events: [],
+        })
       ),
-      http.get("*/api/events/started-id", () =>
-        HttpResponse.json(makeEvent({ id: "started-id", status_hint: "STARTED" }))
+      http.get("*/api/public/events/started-id", () =>
+        HttpResponse.json({
+          event: makeEvent({ id: "started-id", status_hint: "STARTED" }),
+          similar_events: [],
+        })
       )
     );
 
@@ -112,8 +142,11 @@ describe("Events and Razorpay Booking flow", () => {
   it("completes Razorpay sandbox checkout and confirms booking", async () => {
     let available = 10;
     server.use(
-      http.get("*/api/events/e1", () =>
-        HttpResponse.json(makeEvent({ seats_available: available }))
+      http.get("*/api/public/events/e1", () =>
+        HttpResponse.json({
+          event: makeEvent({ seats_available: available }),
+          similar_events: [],
+        })
       ),
       http.post("*/api/payments/razorpay/create-order", async ({ request }) => {
         const body = (await request.json()) as { tickets: number };
@@ -180,5 +213,59 @@ describe("Events and Razorpay Booking flow", () => {
       expect(screen.getByText(/8 of 100 seats remaining/i)).toBeInTheDocument();
       expect(screen.getByText(/booking confirmed!/i)).toBeInTheDocument();
     });
+  });
+
+  it("renders city listing page with price and date filters", async () => {
+    server.use(
+      http.get("*/api/public/events", ({ request }) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get("is_free") === "true") {
+          return HttpResponse.json({
+            items: [
+              makeEvent({
+                id: "e-free",
+                name: "Free Coding Night",
+                city: "London",
+                currency: "GBP",
+                ticket_price: "0.00",
+              }),
+            ],
+            total: 1,
+            page: 1,
+            page_size: 6,
+          });
+        }
+        return HttpResponse.json({
+          items: [
+            makeEvent({
+              id: "e-lon",
+              name: "Thames Jazz Cruise",
+              city: "London",
+              currency: "GBP",
+              ticket_price: "42.00",
+            }),
+          ],
+          total: 1,
+          page: 1,
+          page_size: 6,
+        });
+      })
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Routes>
+        <Route path="/:city" element={<CityEventsPage />} />
+      </Routes>,
+      { initialEntries: ["/london"] }
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /events in london/i })
+    ).toBeInTheDocument();
+    expect(await screen.findByText("Thames Jazz Cruise")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^free$/i }));
+    expect(await screen.findByText("Free Coding Night")).toBeInTheDocument();
   });
 });

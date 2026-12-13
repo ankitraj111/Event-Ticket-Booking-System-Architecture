@@ -1,8 +1,9 @@
 from collections.abc import Callable
 from datetime import datetime
+from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -31,6 +32,17 @@ def _to_domain(row: EventModel) -> Event:
         seats_available=row.seats_available,
         created_at=row.created_at,
         updated_at=row.updated_at,
+        city=row.city,
+        country=row.country,
+        latitude=row.latitude,
+        longitude=row.longitude,
+        description=row.description,
+        event_type=row.event_type,
+        tags=row.tags,
+        banner_url=row.banner_url,
+        organizer_name=row.organizer_name,
+        interested_count=row.interested_count,
+        currency=row.currency,
     )
 
 
@@ -44,7 +56,13 @@ _SqlClauseBuilder = Callable[[EventSearchCriteria], ColumnElement[bool] | None]
 def _q_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None:
     if criteria.q and criteria.q.strip():
         pattern = f"%{_escape_like(criteria.q.strip())}%"
-        return EventModel.name.ilike(pattern, escape="\\")
+        return or_(
+            EventModel.name.ilike(pattern, escape="\\"),
+            EventModel.venue.ilike(pattern, escape="\\"),
+            EventModel.city.ilike(pattern, escape="\\"),
+            EventModel.organizer_name.ilike(pattern, escape="\\"),
+            EventModel.tags.ilike(pattern, escape="\\"),
+        )
     return None
 
 
@@ -55,9 +73,37 @@ def _venue_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None:
     return None
 
 
+def _city_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None:
+    if criteria.city and criteria.city.strip():
+        pattern = f"%{_escape_like(criteria.city.strip())}%"
+        return EventModel.city.ilike(pattern, escape="\\")
+    return None
+
+
 def _category_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None:
     if criteria.category is not None:
         return EventModel.category == criteria.category
+    return None
+
+
+def _event_type_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None:
+    if criteria.event_type and criteria.event_type.strip():
+        needle = criteria.event_type.strip()
+        if needle.lower() == "free events":
+            return EventModel.ticket_price == Decimal("0.00")
+        pattern = f"%{_escape_like(needle)}%"
+        return or_(
+            EventModel.event_type.ilike(pattern, escape="\\"),
+            EventModel.tags.ilike(pattern, escape="\\"),
+        )
+    return None
+
+
+def _is_free_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None:
+    if criteria.is_free is True:
+        return EventModel.ticket_price == Decimal("0.00")
+    if criteria.is_free is False:
+        return EventModel.ticket_price > Decimal("0.00")
     return None
 
 
@@ -88,7 +134,10 @@ def _date_to_clause(criteria: EventSearchCriteria) -> ColumnElement[bool] | None
 _SQL_FILTERS: tuple[_SqlClauseBuilder, ...] = (
     _q_clause,
     _venue_clause,
+    _city_clause,
     _category_clause,
+    _event_type_clause,
+    _is_free_clause,
     _min_price_clause,
     _max_price_clause,
     _date_from_clause,
@@ -155,6 +204,8 @@ class SqlAlchemyEventRepository:
         total = self._session.scalar(count_stmt) or 0
         if criteria.sort == EventSortField.PRICE:
             stmt = stmt.order_by(EventModel.ticket_price.asc(), EventModel.starts_at.asc())
+        elif criteria.sort == EventSortField.POPULAR:
+            stmt = stmt.order_by(EventModel.interested_count.desc(), EventModel.starts_at.asc())
         else:
             stmt = stmt.order_by(EventModel.starts_at.asc(), EventModel.id.asc())
 
@@ -178,6 +229,17 @@ class SqlAlchemyEventRepository:
             ticket_price=event.ticket_price,
             total_seats=event.total_seats,
             seats_available=event.seats_available,
+            city=event.city,
+            country=event.country,
+            latitude=event.latitude,
+            longitude=event.longitude,
+            description=event.description,
+            event_type=event.event_type,
+            tags=event.tags,
+            banner_url=event.banner_url,
+            organizer_name=event.organizer_name,
+            interested_count=event.interested_count,
+            currency=event.currency,
             created_at=event.created_at,
             updated_at=event.updated_at,
         )
@@ -203,6 +265,17 @@ class SqlAlchemyEventRepository:
         model.ticket_price = event.ticket_price
         model.total_seats = event.total_seats
         model.seats_available = event.seats_available
+        model.city = event.city
+        model.country = event.country
+        model.latitude = event.latitude
+        model.longitude = event.longitude
+        model.description = event.description
+        model.event_type = event.event_type
+        model.tags = event.tags
+        model.banner_url = event.banner_url
+        model.organizer_name = event.organizer_name
+        model.interested_count = event.interested_count
+        model.currency = event.currency
         model.updated_at = event.updated_at
 
         try:
@@ -241,3 +314,62 @@ class SqlAlchemyEventRepository:
             self._session.rollback()
             raise EventHasConfirmedBookingsError(event_id) from exc
         return deleted_id is not None
+
+
+class SqlAlchemyEventDiscoveryRepository:
+    """Public discovery queries (city counts, similar events, social interest)."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def list_city_counts(self, *, now: datetime) -> list[tuple[str, str, float, float, int]]:
+        stmt = (
+            select(
+                EventModel.city,
+                EventModel.country,
+                func.avg(EventModel.latitude),
+                func.avg(EventModel.longitude),
+                func.count(EventModel.id),
+            )
+            .where(EventModel.starts_at > now)
+            .group_by(EventModel.city, EventModel.country)
+            .order_by(func.count(EventModel.id).desc(), EventModel.city.asc())
+        )
+        rows = self._session.execute(stmt).all()
+        return [
+            (str(city), str(country), float(lat or 0.0), float(lng or 0.0), int(cnt))
+            for city, country, lat, lng, cnt in rows
+        ]
+
+    def list_similar(self, *, event: Event, now: datetime, limit: int = 4) -> list[Event]:
+        stmt = (
+            select(EventModel)
+            .where(
+                EventModel.id != event.id,
+                EventModel.starts_at > now,
+                or_(
+                    func.lower(EventModel.city) == event.city.strip().lower(),
+                    EventModel.category == event.category,
+                ),
+            )
+            .order_by(EventModel.interested_count.desc(), EventModel.starts_at.asc())
+            .limit(limit)
+        )
+        rows = self._session.scalars(stmt).all()
+        return [_to_domain(r) for r in rows]
+
+    def update_interest(self, *, event_id: UUID, delta: int) -> int | None:
+        stmt = (
+            update(EventModel)
+            .where(EventModel.id == event_id)
+            .values(
+                interested_count=func.max(0, EventModel.interested_count + delta),
+            )
+            .returning(EventModel.interested_count)
+        )
+        updated = self._session.scalar(stmt)
+        if updated is None:
+            self._session.rollback()
+            return None
+        self._session.commit()
+        return int(updated)

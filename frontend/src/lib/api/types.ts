@@ -39,6 +39,17 @@ export interface EventItem {
   status_hint: EventStatusHint;
   created_at: string;
   updated_at: string;
+  city?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
+  description?: string;
+  event_type?: string;
+  tags?: string;
+  banner_url?: string;
+  organizer_name?: string;
+  interested_count?: number;
+  currency?: string;
 }
 
 export interface PaginatedEvents {
@@ -46,6 +57,25 @@ export interface PaginatedEvents {
   total: number;
   page: number;
   page_size: number;
+}
+
+export interface CitySummary {
+  city: string;
+  country: string;
+  slug: string;
+  latitude: number;
+  longitude: number;
+  event_count: number;
+}
+
+export interface PublicEventDetailResponse {
+  event: EventItem;
+  similar_events: EventItem[];
+}
+
+export interface InterestResponse {
+  event_id: string;
+  interested_count: number;
 }
 
 export interface EventPayload {
@@ -56,6 +86,13 @@ export interface EventPayload {
   starts_at: string;
   ticket_price: string;
   total_seats: number;
+  city?: string;
+  country?: string;
+  description?: string;
+  event_type?: string;
+  tags?: string;
+  organizer_name?: string;
+  currency?: string;
 }
 
 export interface BookingItem {
