@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Smartphone,
   Sun,
-  Ticket,
   X,
 } from "lucide-react";
 import { useAuth } from "../features/auth/useAuth";
@@ -83,9 +82,11 @@ export function Layout({ children }: { children: ReactNode }) {
               onClick={() => setSelectedCity("")}
               className="flex shrink-0 items-center gap-2.5"
             >
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#f05537] to-violet-600 text-white shadow-sm">
-                <Ticket className="h-5 w-5" />
-              </div>
+              <img
+                src="/logo.jpg"
+                alt="StagePass"
+                className="h-9 w-9 rounded-xl object-cover shadow-sm"
+              />
               <div className="leading-none">
                 <span className="block font-['Poppins',sans-serif] text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
                   StagePass
@@ -261,9 +262,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="flex items-center gap-2 font-['Poppins',sans-serif] font-extrabold text-white">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#f05537] to-violet-600 text-white">
-                <Ticket className="h-4 w-4" />
-              </div>
+              <img
+                src="/logo.jpg"
+                alt="StagePass"
+                className="h-8 w-8 rounded-xl object-cover"
+              />
               <div>
                 <span className="block text-base leading-none">StagePass</span>
                 <span className="text-[10px] font-medium text-orange-300">
