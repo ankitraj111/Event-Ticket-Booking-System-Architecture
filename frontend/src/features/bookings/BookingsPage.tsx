@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { CalendarDays, MapPin, QrCode, Ticket } from "lucide-react";
+import { CalendarDays, ExternalLink, MapPin, QrCode, Ticket } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -18,44 +19,6 @@ import { formatCurrency } from "../../lib/money";
 import { cancelBooking, listMyBookings } from "./api";
 
 type StatusFilter = "ALL" | "CONFIRMED" | "CANCELLED";
-
-function DigitalPassGrid({ seed }: { seed: string }) {
-  const cells = useMemo(() => {
-    const bits: boolean[] = [];
-    let hash = 2166136261;
-    for (let i = 0; i < seed.length; i++) {
-      hash ^= seed.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
-    }
-    for (let idx = 0; idx < 49; idx++) {
-      const row = Math.floor(idx / 7);
-      const col = idx % 7;
-      const isCornerMarker =
-        (row < 2 && col < 2) || (row < 2 && col > 4) || (row > 4 && col < 2);
-      if (isCornerMarker) {
-        bits.push(true);
-      } else {
-        hash = Math.imul(hash ^ (idx + 31), 2654435761);
-        bits.push((hash >>> 0) % 2 === 0);
-      }
-    }
-    return bits;
-  }, [seed]);
-
-  return (
-    <div
-      aria-label="Digital pass verification matrix"
-      className="mx-auto grid h-28 w-28 grid-cols-7 gap-1 rounded-xl border border-slate-200 bg-white p-2.5 shadow-inner"
-    >
-      {cells.map((filled, i) => (
-        <span
-          key={i}
-          className={`rounded-[2px] ${filled ? "bg-slate-900" : "bg-slate-100"}`}
-        />
-      ))}
-    </div>
-  );
-}
 
 export function BookingsPage() {
   const queryClient = useQueryClient();
@@ -309,8 +272,42 @@ export function BookingsPage() {
                 {formatEventDate(passTarget.event_starts_at)} · {passTarget.event_venue}
               </p>
 
-              <div className="my-5">
-                <DigitalPassGrid seed={`${passTarget.id}:${passTarget.event_code}`} />
+              <div className="my-5 flex flex-col items-center gap-3">
+                {(() => {
+                  const passSearch = new URLSearchParams({
+                    event: passTarget.event_name,
+                    code: passTarget.event_code,
+                    tickets: String(passTarget.tickets),
+                    venue: passTarget.event_venue,
+                    starts_at: passTarget.event_starts_at,
+                    total: String(passTarget.total_price),
+                  }).toString();
+                  const passPath = `/pass/${passTarget.id}?${passSearch}`;
+                  const passUrl =
+                    typeof window !== "undefined"
+                      ? `${window.location.origin}${passPath}`
+                      : passPath;
+                  return (
+                    <>
+                      <Link
+                        to={passPath}
+                        onClick={() => setPassTarget(null)}
+                        aria-label="Digital pass verification matrix"
+                        className="rounded-2xl border border-slate-200 bg-white p-3 shadow-inner transition hover:border-[#f05537]"
+                        title="Open digital pass"
+                      >
+                        <QRCodeSVG value={passUrl} size={144} level="M" includeMargin />
+                      </Link>
+                      <Link
+                        to={passPath}
+                        onClick={() => setPassTarget(null)}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#f05537] hover:underline"
+                      >
+                        Open Full Pass <ExternalLink className="h-3.5 w-3.5" />
+                      </Link>
+                    </>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-2 gap-2 border-t border-dashed border-slate-200 pt-4 text-left text-xs dark:border-slate-700">

@@ -22,6 +22,9 @@ const AdminLoginPage = lazy(() =>
 const BookingsPage = lazy(() =>
   import("./features/bookings/BookingsPage").then((m) => ({ default: m.BookingsPage })),
 );
+const TicketPassPage = lazy(() =>
+  import("./features/bookings/TicketPassPage").then((m) => ({ default: m.TicketPassPage })),
+);
 const CityEventsPage = lazy(() =>
   import("./features/events/CityEventsPage").then((m) => ({ default: m.CityEventsPage })),
 );
@@ -83,6 +86,7 @@ export default function App() {
               <Route element={<AppShell />}>
                 <Route path="/" element={<EventsPage />} />
                 <Route path="/events/:id" element={<EventDetailPage />} />
+                <Route path="/pass/:id" element={<TicketPassPage />} />
                 <Route element={<ProtectedRoute />}>
                   <Route path="/bookings" element={<BookingsPage />} />
                 </Route>
