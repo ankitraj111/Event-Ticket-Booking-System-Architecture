@@ -48,7 +48,7 @@ import {
   verifyRazorpayPayment,
 } from "../payments/api";
 import { loadRazorpayScript } from "../payments/razorpayCheckout";
-import { getEventById, getPublicEventDetail, toggleEventInterest } from "./api";
+import { bookTickets, getEventById, getPublicEventDetail, toggleEventInterest } from "./api";
 
 export function EventDetailPage() {
   const { id = "" } = useParams();
@@ -143,6 +143,7 @@ export function EventDetailPage() {
     },
     onError: (err) => {
       setSandboxOrder(null);
+      idempotencyKeyRef.current = null;
       setPaymentError(err instanceof ApiError ? err.message : "Unable to release held seats.");
       invalidateBookingQueries();
     },
@@ -204,6 +205,20 @@ export function EventDetailPage() {
     onError: (err) => {
       idempotencyKeyRef.current = null;
       setPaymentError(err instanceof ApiError ? err.message : "Could not initiate Razorpay order.");
+    },
+  });
+
+  const freeBookMutation = useMutation({
+    mutationFn: (qty: number) => bookTickets(id, qty),
+    onSuccess: (confirmed) => {
+      setPaymentError(null);
+      setBookingConfirmed(true);
+      triggerConfetti();
+      showToast(`Confirmed! Booked ${confirmed.tickets} free ticket(s) for ${confirmed.event_name}`);
+      invalidateBookingQueries();
+    },
+    onError: (err) => {
+      setPaymentError(err instanceof ApiError ? err.message : "Could not complete free booking.");
     },
   });
 
@@ -697,7 +712,7 @@ export function EventDetailPage() {
               className="w-full bg-gradient-to-r from-[#f05537] to-violet-600 text-white hover:opacity-95 focus-visible:ring-[#f05537]"
               size="lg"
               disabled={!canBook}
-              isLoading={createOrderMutation.isPending}
+              isLoading={createOrderMutation.isPending || freeBookMutation.isPending}
               onClick={() => {
                 if (!user) {
                   showToast("Sign in to reserve seats and complete booking");
@@ -705,7 +720,11 @@ export function EventDetailPage() {
                   return;
                 }
                 setBookingConfirmed(false);
-                createOrderMutation.mutate(clampedTickets);
+                if (isFreePrice(event.ticket_price)) {
+                  freeBookMutation.mutate(clampedTickets);
+                } else {
+                  createOrderMutation.mutate(clampedTickets);
+                }
               }}
             >
               {isStarted ? "Event Started" : isSoldOut ? "Sold Out" : "Book Tickets"}
