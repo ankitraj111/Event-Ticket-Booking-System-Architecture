@@ -2,14 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   CalendarDays,
   Flame,
   Globe2,
   MapPin,
   Search,
   Sparkles,
-  Ticket,
 } from "lucide-react";
 import { EventCard } from "../../components/EventCard";
 import { Button } from "../../components/ui/Button";
@@ -22,7 +20,6 @@ import {
   cityNameToSlug,
   GLOBAL_CITIES,
 } from "../../lib/eventMedia";
-import { useAuth } from "../auth/useAuth";
 import { discoverPublicEvents, listDiscoveryCities } from "./api";
 import { useCityFilter } from "./useCityFilter";
 
@@ -56,7 +53,6 @@ function toIsoWindow(mode: "all" | "tonight" | "tomorrow" | "weekend"): {
 }
 
 export function EventsPage() {
-  const { isAdmin } = useAuth();
   const { selectedCity, setSelectedCity, navQuery, setNavQuery } = useCityFilter();
   const [heroSearch, setHeroSearch] = useState(navQuery);
   const [activeType, setActiveType] = useState("");
@@ -480,32 +476,6 @@ export function EventsPage() {
               );
             }),
           )}
-        </div>
-      </section>
-
-      {/* Do You Host Events? CTA Banner */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#f05537] via-rose-600 to-violet-700 p-6 text-white shadow-lg sm:flex sm:items-center sm:justify-between sm:p-10">
-        <div className="max-w-xl space-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur">
-            <Ticket className="h-3.5 w-3.5" />
-            Do You Host Events?
-          </span>
-          <h2 className="font-['Poppins',sans-serif] text-2xl font-extrabold sm:text-3xl">
-            Create, promote &amp; sell out your next event
-          </h2>
-          <p className="text-sm text-rose-100">
-            Launch your event page in minutes, accept instant Razorpay payments, and manage seat
-            capacity with zero overselling.
-          </p>
-        </div>
-        <div className="mt-5 flex flex-wrap gap-3 sm:mt-0">
-          <Link
-            to={isAdmin ? "/admin/events" : "/admin/login"}
-            className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-slate-900 shadow-sm transition-transform hover:-translate-y-0.5"
-          >
-            {isAdmin ? "Manage Events" : "Create Event"}
-            <ArrowRight className="h-4 w-4 text-[#f05537]" />
-          </Link>
         </div>
       </section>
     </div>
