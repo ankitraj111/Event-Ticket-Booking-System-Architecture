@@ -8,6 +8,7 @@ import { LoginPage } from "./features/auth/LoginPage";
 import { AdminRoute, ProtectedRoute } from "./features/auth/ProtectedRoute";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { CityProvider } from "./features/events/CityContext";
+import { CityEventsPage } from "./features/events/CityEventsPage";
 import { EventsPage } from "./features/events/EventsPage";
 
 const AdminEventsPage = lazy(() =>
@@ -24,9 +25,6 @@ const BookingsPage = lazy(() =>
 );
 const TicketPassPage = lazy(() =>
   import("./features/bookings/TicketPassPage").then((m) => ({ default: m.TicketPassPage })),
-);
-const CityEventsPage = lazy(() =>
-  import("./features/events/CityEventsPage").then((m) => ({ default: m.CityEventsPage })),
 );
 const EventDetailPage = lazy(() =>
   import("./features/events/EventDetailPage").then((m) => ({ default: m.EventDetailPage })),

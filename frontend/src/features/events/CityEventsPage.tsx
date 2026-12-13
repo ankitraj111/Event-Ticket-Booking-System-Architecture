@@ -1,9 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowLeft, CalendarDays, Map, MapPin } from "lucide-react";
 import { EventCard } from "../../components/EventCard";
-import { EventMap } from "../../components/EventMap";
+
+const EventMap = lazy(() =>
+  import("../../components/EventMap").then((m) => ({ default: m.EventMap })),
+);
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorAlert } from "../../components/ui/ErrorAlert";
@@ -277,12 +280,14 @@ export function CityEventsPage() {
       </section>
 
       {showMap && allItems.length > 0 ? (
-        <EventMap
-          events={allItems}
-          center={[cityMeta.latitude, cityMeta.longitude]}
-          zoom={12}
-          heightClass="h-80"
-        />
+        <Suspense fallback={<div className="h-80 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800" />}>
+          <EventMap
+            events={allItems}
+            center={[cityMeta.latitude, cityMeta.longitude]}
+            zoom={12}
+            heightClass="h-80"
+          />
+        </Suspense>
       ) : null}
 
       {infiniteQuery.isError ? (
