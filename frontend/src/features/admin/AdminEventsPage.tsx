@@ -437,11 +437,11 @@ export function AdminEventsPage() {
                       {formatEventDate(ev.starts_at)}
                     </td>
                     <td className="px-5 py-4 font-bold text-slate-900 dark:text-white">
-                      {formatCurrency(ev.ticket_price)}
+                      {Number(ev.ticket_price) <= 0 ? "Free" : formatCurrency(ev.ticket_price, ev.currency ?? "INR")}
                     </td>
                     <td className="px-5 py-4">
                       <div className="w-36 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between gap-2 text-xs">
                           <span className="font-medium text-slate-700 dark:text-slate-200">
                             {ev.seats_available} / {ev.total_seats}
                           </span>
