@@ -1,26 +1,28 @@
 # Event Ticket Booking System (StagePass)
 
-A full-stack Event Ticket Booking platform built with **FastAPI**, **PostgreSQL 16**, and **React 18 + TypeScript + Tailwind CSS**, following clean layered architecture, SOLID principles, and Test-Driven Development (Red-Green-Refactor).
+A full-stack global Event Discovery & Ticket Booking platform built with **FastAPI**, **PostgreSQL**, and **React 18 + TypeScript + Tailwind CSS**, following clean layered architecture, SOLID principles, and Test-Driven Development (Red-Green-Refactor).
+
+- **Live App (User)**: https://stagepass-booking-chi.vercel.app/
+- **Live Admin Portal**: https://stagepass-booking-chi.vercel.app/admin
 
 ---
 
 ## Architecture Overview
 
-```text
-Browser (React 18 + Vite + Tailwind + TanStack Query)
-        |  HTTPS, JSON, Bearer JWT
-        v
-Nginx / Reverse Proxy
-        |
-        v
-FastAPI Modular Monolith (stateless)
-  ├── Presentation    : routers, Pydantic v2 schemas, auth dependencies, unified error contract
-  ├── Application     : AuthService, EventService, BookingService
-  ├── Domain          : entities, BookingRules, EventFilters, domain exceptions (no I/O)
-  └── Infrastructure  : SQLAlchemy 2.0 repositories, Alembic, Argon2, JWT, Clock, Metrics
-        |
-        v
-PostgreSQL 16 (ACID transactions, row locks, atomic guarded updates, pg_trgm indexes)
+```mermaid
+flowchart LR
+  SPA["React 18 + Vite + Tailwind SPA"] -->|HTTPS JSON + Bearer JWT| Edge["Vercel Edge / Reverse Proxy"]
+  Edge --> API["FastAPI Modular Monolith"]
+  subgraph API_Layers["Layered Clean Architecture"]
+    P["Presentation: Routers, Pydantic v2, Auth, Error Contract"]
+    A["Application: AuthService, EventService, BookingService, RazorpayPaymentService"]
+    D["Domain: Entities, BookingRules, EventFilters, Exceptions"]
+    I["Infrastructure: SQLAlchemy 2.0, Alembic, Argon2, JWT, Razorpay Gateway, Clock"]
+    P --> A --> D
+    A --> I
+  end
+  API --> DB[("PostgreSQL (ACID, Row Locks, Atomic Guards)")]
+  API --> RZP["Razorpay Orders & Webhooks"]
 ```
 
 ---
