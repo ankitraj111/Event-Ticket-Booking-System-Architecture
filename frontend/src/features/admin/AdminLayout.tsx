@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CalendarRange, ExternalLink, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
+import { CalendarRange, ExternalLink, LogOut, Moon, Sun } from "lucide-react";
 import { Badge } from "../../components/ui/Badge";
 import { Button } from "../../components/ui/Button";
 import { useAuth } from "../auth/useAuth";
@@ -25,10 +25,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <div className="flex w-full items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10 xl:px-12">
           <div className="flex items-center gap-3">
             <Link to="/admin/events" className="flex items-center gap-2.5 font-bold text-white">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600/30 text-indigo-400 ring-1 ring-indigo-500/40">
-                <ShieldCheck className="h-4 w-4" />
-              </div>
-              <span className="tracking-tight">StagePass Admin</span>
+              <img
+                src="/logo.svg"
+                alt="StagePass"
+                className="h-8 w-8 rounded-lg object-cover shadow-sm"
+              />
+              <span className="font-['Poppins',sans-serif] tracking-tight">StagePass Admin</span>
             </Link>
             <Badge tone="info">ADMIN PORTAL</Badge>
           </div>
