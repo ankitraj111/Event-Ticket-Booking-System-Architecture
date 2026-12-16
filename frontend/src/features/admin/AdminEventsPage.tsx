@@ -80,7 +80,7 @@ export function AdminEventsPage() {
 
   const eventsQuery = useQuery({
     queryKey: ["admin-events"],
-    queryFn: () => searchEvents({ page: 1, page_size: 50, sort: "date" }),
+    queryFn: () => searchEvents({ page: 1, page_size: 100, sort: "date" }),
   });
 
   const {
